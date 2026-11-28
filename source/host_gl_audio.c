@@ -100,6 +100,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -546,6 +547,53 @@ static void fp_record(void)
     g_fp_prev_ns = now;
 }
 
+/* ==========================================================================
+ * The pacer -- one clock instead of two.
+ *
+ * Why this exists: EGL's swap interval defaults to 1, so eglSwapBuffers also
+ * waits for the display, while the guest independently sleeps until 1/60 s of
+ * QueryPerformanceCounter time has passed. Two independent deadlines means
+ * whichever lands later wins; a frame finishing just past a refresh waits a
+ * whole extra period. Device measurement before this change: 58.9 fps,
+ * 17.2 ms per frame, where the target is 16.667 ms.
+ *
+ * With ISAAC_SWAP_INTERVAL=0 the host becomes the only limiter. It sleeps to an
+ * absolute deadline (not a relative per-frame delay), so the residual error does
+ * not accumulate: a frame that ran long is followed by a shorter sleep.
+ *
+ * Only ever sleeps when the frame finished early. If the device cannot sustain
+ * 60 fps this adds nothing, and after 50 ms of lag the deadline resynchronises
+ * rather than making the backlog worse. */
+#define FP_PERIOD_NS 16666667LL
+static int   g_pace_on = -1;
+static long long g_pace_next_ns;
+
+static void fp_pace(void)
+{
+    if (g_pace_on < 0) {
+        const char *e = getenv("ISAAC_PACE");
+        g_pace_on = (!e || atoi(e)) ? 1 : 0;
+    }
+    if (!g_pace_on) return;
+
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    long long now = (long long)ts.tv_sec * 1000000000LL + (long long)ts.tv_nsec;
+
+    if (!g_pace_next_ns) { g_pace_next_ns = now + FP_PERIOD_NS; return; }
+
+    g_pace_next_ns += FP_PERIOD_NS;
+    long long wait = g_pace_next_ns - now;
+    if (wait > 400000LL) {                       /* > 0.4 ms: sleep the remainder */
+        struct timespec req;
+        req.tv_sec  = wait / 1000000000LL;
+        req.tv_nsec = wait % 1000000000LL;
+        while (nanosleep(&req, &req) == -1 && errno == EINTR) { }
+    } else if (wait < -50000000LL) {             /* > 50 ms behind: resync, do not chase */
+        g_pace_next_ns = now + FP_PERIOD_NS;
+    }
+}
+
 /* which: 0=average 1=min 2=max 3=p99 4=stutters 5=sample count. Microseconds. */
 uint32_t host_frame_pacing(int which)
 {
@@ -975,6 +1023,7 @@ static void ga_SwapBuffers(CPU *__restrict c)
     {
         extern int host_gl4es_present_window(void) __attribute__((weak));
         if (host_gl4es_present_window && host_gl4es_present_window()) {
+            fp_pace();
             c->eax = 1u;
             R(c, 4u);
             return;

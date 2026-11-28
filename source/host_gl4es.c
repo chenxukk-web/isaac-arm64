@@ -396,6 +396,7 @@ static EGLSurface_t (*p_eglCreatePbufferSurface)(EGLDisplay_t, EGLConfig_t,
 static EGLSurface_t (*p_eglCreateWindowSurface)(EGLDisplay_t, EGLConfig_t,
                                                 void *, const EGLint_t *);
 static EGLBoolean_t (*p_eglSwapBuffers)(EGLDisplay_t, EGLSurface_t);
+static EGLBoolean_t (*p_eglSwapInterval)(EGLDisplay_t, EGLint_t);
 static EGLBoolean_t (*p_eglDestroySurface)(EGLDisplay_t, EGLSurface_t);
 static EGLBoolean_t (*p_eglMakeCurrent)(EGLDisplay_t, EGLSurface_t,
                                         EGLSurface_t, EGLContext_t);
@@ -515,6 +516,7 @@ int host_gl4es_init(int width, int height)
     p_eglCreatePbufferSurface= dlsym(g_egl_lib, "eglCreatePbufferSurface");
     p_eglCreateWindowSurface = dlsym(g_egl_lib, "eglCreateWindowSurface");
     p_eglSwapBuffers         = dlsym(g_egl_lib, "eglSwapBuffers");
+    p_eglSwapInterval        = dlsym(g_egl_lib, "eglSwapInterval");
     p_eglDestroySurface      = dlsym(g_egl_lib, "eglDestroySurface");
     p_eglMakeCurrent         = dlsym(g_egl_lib, "eglMakeCurrent");
     p_eglGetProcAddress      = dlsym(g_egl_lib, "eglGetProcAddress");
@@ -578,6 +580,31 @@ int host_gl4es_init(int width, int height)
 
     if (!p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx))
         return gl_fail("eglMakeCurrent");
+
+    /* * 2026-11-29: EGL_SWAP_INTERVAL was never set, so the default of 1 applied
+     * and eglSwapBuffers waited for the display refresh.
+     *
+     * That made two limiters stack: the guest's own frame limiter (Sleep until
+     * 1/60 of a second has elapsed, computed from QueryPerformanceCounter) and
+     * vsync. Whichever deadline lands later wins, and when the guest finishes a
+     * frame just after a refresh the next present waits a whole extra period.
+     * Measured on device: 58.9 fps / 17.2 ms per frame, against a 16.667 ms target.
+     *
+     * Setting the interval to 0 leaves pacing to exactly one clock -- the host
+     * pacer in host_gl_audio.c, which sleeps to an absolute deadline at
+     * microsecond resolution. ISAAC_SWAP_INTERVAL=1 restores the old behaviour
+     * for an A/B comparison. */
+    {
+        const char *e = getenv("ISAAC_SWAP_INTERVAL");
+        int interval = e ? atoi(e) : 0;
+        if (p_eglSwapInterval && (interval == 1 || interval == 0)) {
+            EGLBoolean_t ok = p_eglSwapInterval(g_dpy, interval);
+            fprintf(stderr, "[egl] SwapInterval(%d) -> %s\n",
+                    interval, ok ? "ok" : "rejected");
+        } else {
+            fprintf(stderr, "[egl] SwapInterval left at default 1 (vsync on)\n");
+        }
+    }
 
     /* The GLES context is now in place. Only now may gl4es probe extensions. */
     set_getprocaddress(gl4es_gles_proc);

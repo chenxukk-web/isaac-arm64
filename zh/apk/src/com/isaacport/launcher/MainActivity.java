@@ -1035,9 +1035,13 @@ public class MainActivity extends Activity {
         long srcStamp = 0;
         try {
             File res = new File(src, "resources");
-            long t = res.isDirectory() ? res.lastModified() : src.lastModified();
-            long bytes = dirSize(new File(dst, "resources"));
-            srcStamp = t * 1000003L + bytes;   /* 简单混合，避免两者巧合相等 */
+            /* 2026-11-29：指纹只能描述「源」，不能掺进目标目录。
+             * 原来加了 dirSize(dst/resources) —— 那是循环依赖：标记是用「拷贝前」
+             * 算出的指纹写的，所以第一次拷贝成功后（目标从空变成 1 GB）必然对不上；
+             * 游戏运行时往 dst 写任何文件也会让它永远对不上。结果每次启动都整树重拷。
+             * 现在只看 src/resources 的 mtime 和总字节数。 */
+            File probe = res.isDirectory() ? res : src;
+            srcStamp = probe.lastModified() * 1000003L + dirSize(probe);
         } catch (Exception ignored) { }
 
         if (marker.isFile()) {
@@ -1124,6 +1128,17 @@ public class MainActivity extends Activity {
         } else if (src.isFile()) {
             File parent = dst.getParentFile();
             if (parent != null && !parent.isDirectory()) parent.mkdirs();
+            /* 2026-11-29：续传，而不是从第一个文件重来。
+             * 整棵树约 1 GB。以前任何一次中断（被杀、熄屏、ANR）都会让下次启动
+             * 从文件 1 重新写；而 .stage_ok 只在 copyTree 返回后才写，所以中断过的
+             * 拷贝永远不被记录，于是无限循环。目标文件长度相同且 mtime 不旧于源，
+             * 就认为一致，跳过。 */
+            if (dst.isFile() && dst.length() == src.length()
+                    && dst.lastModified() >= src.lastModified()) {
+                bytes[0] += dst.length();
+                files[0]++;
+                return;
+            }
             java.io.FileInputStream in = null;
             java.io.FileOutputStream out = null;
             try {

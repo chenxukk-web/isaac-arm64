@@ -1032,12 +1032,20 @@ public class MainActivity extends Activity {
          *
          * It now takes the mtime of the resources directory (what stage_runtime.sh lays down)
          * plus the total resource byte count. Neither is affected by pushing the ELF. */
+        /* * 2026-11-29: the stamp must describe the SOURCE only.
+         *
+         * It used to add dirSize(dst/resources) -- the destination. That is circular:
+         * the marker is written with the stamp computed *before* copying, so the very
+         * first successful copy guarantees a mismatch on the next launch (dst went
+         * from empty to 1 GB), and anything the game writes under dst keeps it
+         * mismatching forever. Every launch then re-copies the whole tree.
+         *
+         * Now: mtime plus total size of src/resources, both read from the source. */
         long srcStamp = 0;
         try {
             File res = new File(src, "resources");
-            long t = res.isDirectory() ? res.lastModified() : src.lastModified();
-            long bytes = dirSize(new File(dst, "resources"));
-            srcStamp = t * 1000003L + bytes;   /* a simple mix so the two cannot coincidentally match */
+            File probe = res.isDirectory() ? res : src;
+            srcStamp = probe.lastModified() * 1000003L + dirSize(probe);
         } catch (Exception ignored) { }
 
         if (marker.isFile()) {
@@ -1124,6 +1132,20 @@ public class MainActivity extends Activity {
         } else if (src.isFile()) {
             File parent = dst.getParentFile();
             if (parent != null && !parent.isDirectory()) parent.mkdirs();
+            /* * 2026-11-29: resume instead of starting over.
+             *
+             * The tree is about 1 GB. Before this check any interruption (app killed,
+             * screen off, ANR) meant the next launch rewrote everything from file 1 --
+             * and because .stage_ok is only written after copyTree returns, an
+             * interrupted copy is never recorded, so it repeats indefinitely.
+             * A destination file with the same length and an mtime no older than the
+             * source is assumed identical and skipped. */
+            if (dst.isFile() && dst.length() == src.length()
+                    && dst.lastModified() >= src.lastModified()) {
+                bytes[0] += dst.length();
+                files[0]++;
+                return;
+            }
             java.io.FileInputStream in = null;
             java.io.FileOutputStream out = null;
             try {
