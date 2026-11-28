@@ -508,6 +508,37 @@ public class MainActivity extends Activity {
 
         final File externalDir = resolveGameDir();
 
+        /* * 2026-11-29: the external game directory does not exist on a fresh install.
+         *
+         * This used to open FileOutputStream(externalDir/app.log) directly. When the
+         * directory was missing that threw, appLog stayed null, and every later
+         * log() call became a no-op -- so a stuck startup produced no log, no error
+         * and no progress. Nothing to debug from.
+         *
+         * Now the directory is created first; failing that the log goes to the app's
+         * private directory, which is always writable; only if both fail is logging
+         * abandoned. The path is shown on the status line so the tester does not have
+         * to guess where the file went. */
+        File logFile;
+        try {
+            if (!externalDir.isDirectory()) externalDir.mkdirs();
+            logFile = new File(externalDir, "app.log");
+        } catch (Exception e) {
+            logFile = null;
+        }
+        if (logFile == null || (!logFile.getParentFile().isDirectory())) {
+            logFile = new File(getFilesDir(), "app.log");
+        }
+        try {
+            appLog = new OutputStreamWriter(new FileOutputStream(logFile), "UTF-8");
+            Log.i(TAG, "log file: " + logFile.getAbsolutePath());
+        } catch (Exception e) {
+            Log.w(TAG, "app.log unavailable: " + e + " at " + logFile);
+        }
+        if (status != null) {
+            status.setText("log: " + logFile.getAbsolutePath());
+        }
+
         /* The Java-side log always goes to the **external directory** (FUSE), not the ext4 copy --
          * so Termux and file managers can read it directly without adb. */
         try {
@@ -1212,49 +1243,111 @@ public class MainActivity extends Activity {
                 || new File(dir, "isaac-ng.exe.unpacked").isFile();
     }
 
+    /** Show a fatal startup problem on screen as well as in the log.
+     * Without this, every failure in the extraction path was invisible: the
+     * status line kept showing "starting..." forever and the log sat in a
+     * directory the tester has no reason to open. */
+    private void failOnUi(final String msg) {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                if (status != null) status.setText("启动失败：" + msg);
+            }
+        });
+    }
+
     private File ensureAssetsExtracted(File dst) {
         File marker = new File(dst, ".assets_ok");
         if (marker.isFile()) {
-            log(">> embedded resources already extracted");
-            return dst;
-        }
-        /* The private tree may already hold a complete copy staged from the
-         * external directory on a previous install (same package, so the same
-         * private directory survives an APK update). Unpacking 2.4 GB again over
-         * a good copy is pure waste, so treat a populated tree as done. */
-        File res = new File(dst, "resources");
-        File exe = new File(dst, "isaac-ng.exe.unpacked");
-        if (res.isDirectory() && exe.isFile()) {
-            log(">> private tree already populated (" + res.getAbsolutePath()
-                    + "); skipping extraction");
+            /* * 2026-11-29: the marker's mere existence is not enough.
+             * The previous build wrote it unconditionally -- including on the path
+             * where nothing was extracted at all. So a device can carry a marker
+             * reading 0 or a few MB while the tree is empty. A complete extraction
+             * is about 2.38 GB; anything under 2 GB is not trustworthy. */
+            long was = -1;
             try {
-                java.io.FileWriter w = new java.io.FileWriter(marker);
-                w.write("pre-existing");
-                w.close();
+                String v = readSmall(marker);
+                if (v != null) was = Long.parseLong(v.trim());
             } catch (Exception ignored) { }
-            return dst;
+            if (was >= 2000L * 1024 * 1024) {
+                log(">> embedded resources already extracted ("
+                        + (was / 1024 / 1024) + " MB)");
+                return dst;
+            }
+            log("!! previous marker is not trustworthy (" + was
+                    + " bytes, expected ~2.4 GB); extracting again");
+            marker.delete();
         }
+        /* * 2026-11-29: removed the loose "resources and exe are both present,
+         * so we are done" test.
+         *
+         * It was wrong. Volumes unpack in name order, and isaac-ng.exe.unpacked
+         * ships in game_00 while resources/packed ships in game_01/02 -- so by the
+         * time volume 2 is being written both conditions already hold while the tree
+         * is far from complete. That is exactly the state an interrupted extraction
+         * leaves behind, and skipping then hands the game a broken tree.
+         *
+         * Only .assets_ok counts now, and that marker is written only after the
+         * extraction finishes AND the required files are verified. A genuinely
+         * complete tree from a previous install still has its marker, so nothing is
+         * repeated. */
         if (!dst.isDirectory() && !dst.mkdirs()) {
             log("!! cannot create " + dst);
             return dst;
         }
+        /* * 2026-11-29: space check before a 2.4 GB write.
+         *
+         * Without this, a short device fails partway with ENOSPC, and the only
+         * trace is a log line nobody sees -- the launch then proceeds against a
+         * half-filled tree. Report it on screen instead. */
+        long need = 2600L * 1024 * 1024;
+        long avail = dst.getUsableSpace();
+        if (avail > 0 && avail < need) {
+            final String msg = "存储空间不足：需要 " + (need / 1024 / 1024)
+                    + " MB，可用 " + (avail / 1024 / 1024) + " MB";
+            log("!! " + msg);
+            runOnUiThread(new Runnable() {
+                public void run() { if (status != null) status.setText(msg); }
+            });
+            return dst;
+        }
+
         String[] vols;
         try {
             vols = getAssets().list("");
         } catch (IOException e) {
             log("!! assets list failed: " + e);
+            failOnUi("读取内嵌资源失败：" + e);
             return dst;
         }
         java.util.Arrays.sort(vols);
+        /* * 2026-11-29: this used to be the silent failure path.
+         *
+         * If list("") returns nothing, or nothing ending in .zip, the loop below
+         * simply does not run, an empty marker gets written, an empty directory is
+         * handed to launch(), and the app sits there with a low memory footprint
+         * and no error anywhere. Say so explicitly. */
+        int zipCount = 0;
+        for (String v : vols) if (v.endsWith(".zip")) zipCount++;
+        if (zipCount == 0) {
+            StringBuilder sb = new StringBuilder();
+            for (String v : vols) { if (sb.length() < 200) sb.append(v).append(' '); }
+            String msg = "APK 内没有找到资源分卷（assets 列出 "
+                    + vols.length + " 项：" + sb + "）";
+            log("!! " + msg);
+            failOnUi(msg);
+            return dst;
+        }
+        log(">> 找到 " + zipCount + " 个资源分卷，可用空间 " + (avail / 1024 / 1024) + " MB");
         int nVol = 0, nFile = 0;
         long nBytes = 0;
         final long t0 = System.currentTimeMillis();
+        long lastUiMs = t0;
         byte[] buf = new byte[1 << 20];
         try {
             for (String vol : vols) {
                 if (!vol.endsWith(".zip")) continue;
                 nVol++;
-                log(">> extracting " + vol);
+                log(">> extracting " + vol + " (" + (nVol) + "/" + zipCount + ")");
                 /* Second argument of ZipInputStream is a Charset, not a buffer
                  * size -- the 1 MiB here is the read buffer allocated below. */
                 java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(
@@ -1272,6 +1365,20 @@ public class MainActivity extends Activity {
                         zis.closeEntry();
                         continue;
                     }
+                    /* * 2026-11-29: resume instead of restarting.
+                     * Unpacking 2.4 GB can take tens of minutes on a low-end phone,
+                     * and an interruption (backgrounded, low-memory kill, battery) is
+                     * common. This used to rewrite everything from the first file.
+                     * A destination of the same length is taken as complete -- but the
+                     * stream must still be drained, or ZipInputStream cannot reach the
+                     * next entry. */
+                    if (out.isFile() && e.getSize() > 0 && out.length() == e.getSize()) {
+                        int r0;
+                        while ((r0 = zis.read(buf)) > 0) nBytes += r0;
+                        zis.closeEntry();
+                        nFile++;
+                        continue;
+                    }
                     FileOutputStream fos = new FileOutputStream(out);
                     int r;
                     while ((r = zis.read(buf)) > 0) {
@@ -1282,9 +1389,17 @@ public class MainActivity extends Activity {
                     fos.close();
                     zis.closeEntry();
                     nFile++;
-                    if ((nFile % 2000) == 0) {
+                    /* * 2026-11-29: update on 200 files OR every 2 s, whichever
+                     * comes first. The old rule was every 2000 files, and on a
+                     * slow eMMC one file can take 10 ms -- so the status line
+                     * could sit unchanged for 20 seconds and look like a hang. */
+                    long nowMs = System.currentTimeMillis();
+                    if ((nFile % 200) == 0 || (nowMs - lastUiMs) >= 2000) {
+                        lastUiMs = nowMs;
                         final String msg = "解压资源 " + (nBytes / (1024 * 1024))
-                                + " MB / " + nFile + " files";
+                                + " MB / " + nFile + " 个文件（第 "
+                                + nVol + "/" + zipCount + " 卷，"
+                                + ((nowMs - t0) / 1000) + " 秒）";
                         log("   ... " + msg);
                         runOnUiThread(new Runnable() {
                             public void run() {
@@ -1294,6 +1409,20 @@ public class MainActivity extends Activity {
                     }
                 }
                 zis.close();
+            }
+            /* * 2026-11-29: only mark the tree complete when the files the game
+             * cannot start without are actually present. Previously the marker was
+             * written unconditionally, so a partial extraction was recorded as
+             * success and never retried. */
+            File needExe = new File(dst, "isaac-ng.exe.unpacked");
+            File needRes = new File(dst, "resources/packed");
+            if (!needExe.isFile() || !needRes.isDirectory()) {
+                String msg = "解压不完整：缺 " + (needExe.isFile() ? "" : "isaac-ng.exe.unpacked ")
+                        + (needRes.isDirectory() ? "" : "resources/packed/");
+                log("!! " + msg + "（已解 " + nFile + " 个文件 / "
+                        + (nBytes / 1024 / 1024) + " MB）");
+                failOnUi(msg);
+                return dst;
             }
             try {
                 java.io.FileWriter w = new java.io.FileWriter(marker);
@@ -1306,7 +1435,9 @@ public class MainActivity extends Activity {
                     + " MB from " + nVol + " volumes in "
                     + ((System.currentTimeMillis() - t0) / 1000) + "s");
         } catch (Exception e) {
-            log("!! extraction failed: " + e);
+            log("!! extraction failed after " + nFile + " files / "
+                    + (nBytes / 1024 / 1024) + " MB: " + e);
+            failOnUi("解压资源失败：" + e);
         }
         return dst;
     }

@@ -508,6 +508,34 @@ public class MainActivity extends Activity {
 
         final File externalDir = resolveGameDir();
 
+        /* 2026-11-29：外部游戏目录在全新安装时并不存在。
+         *
+         * 原来这里直接 new FileOutputStream(externalDir/app.log)：目录不存在就抛
+         * FileNotFoundException，appLog 留在 null，此后每一次 log() 都是空操作。
+         * 结果是启动卡死时——日志、错误、进度，一条都没有。
+         *
+         * 现在先建目录；失败就退到应用私有目录（一定可写）；两条路都断才放弃。
+         * 日志路径显示在状态栏上，测试者不用去猜文件在哪。 */
+        File logFile;
+        try {
+            if (!externalDir.isDirectory()) externalDir.mkdirs();
+            logFile = new File(externalDir, "app.log");
+        } catch (Exception e) {
+            logFile = null;
+        }
+        if (logFile == null || (!logFile.getParentFile().isDirectory())) {
+            logFile = new File(getFilesDir(), "app.log");
+        }
+        try {
+            appLog = new OutputStreamWriter(new FileOutputStream(logFile), "UTF-8");
+            Log.i(TAG, "log file: " + logFile.getAbsolutePath());
+        } catch (Exception e) {
+            Log.w(TAG, "app.log unavailable: " + e + " at " + logFile);
+        }
+        if (status != null) {
+            status.setText("日志：" + logFile.getAbsolutePath());
+        }
+
         /* Java 侧日志固定写到**外部目录**（FUSE），不用 ext4 那份 ——
          * 目的是让 Termux / 文件管理器能直接读到，排查时不用 adb。 */
         try {
@@ -1202,47 +1230,99 @@ public class MainActivity extends Activity {
                 || new File(dir, "isaac-ng.exe.unpacked").isFile();
     }
 
+    /** 启动期的致命问题，既要进日志、也要显示到屏幕上。
+     * 原来解压路径上任何失败都不可见：状态栏永远停在"启动中…"，
+     * 而日志躺在测试者没理由去看的目录里。 */
+    private void failOnUi(final String msg) {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                if (status != null) status.setText("启动失败：" + msg);
+            }
+        });
+    }
+
     private File ensureAssetsExtracted(File dst) {
         File marker = new File(dst, ".assets_ok");
         if (marker.isFile()) {
-            log(">> 内嵌资源已解压过");
-            return dst;
-        }
-        /* 私有目录里可能已经有上一次从外部暂存过来的完整副本（同一个包名，
-         * 升级 APK 不会清掉私有目录）。对着好副本再解 2.4 GB 纯属浪费，
-         * 所以只要树是齐的就算完成。 */
-        File res = new File(dst, "resources");
-        File exe = new File(dst, "isaac-ng.exe.unpacked");
-        if (res.isDirectory() && exe.isFile()) {
-            log(">> 私有目录已有完整资源，跳过解压");
+            /* 2026-11-29：不能只看标记在不在。
+             * 上一版是无条件写标记的 —— 包括"一个文件都没解出来"那条路径。
+             * 所以设备上可能已经有标记，内容是 0 或者几 MB，而树是空的。
+             * 完整解压约 2.38 GB，低于 2 GB 一律视为不可信，重新解。 */
+            long was = -1;
             try {
-                java.io.FileWriter w = new java.io.FileWriter(marker);
-                w.write("pre-existing");
-                w.close();
+                String v = readSmall(marker);
+                if (v != null) was = Long.parseLong(v.trim());
             } catch (Exception ignored) { }
-            return dst;
+            if (was >= 2000L * 1024 * 1024) {
+                log(">> 内嵌资源已解压过（" + (was / 1024 / 1024) + " MB）");
+                return dst;
+            }
+            log("!! 旧标记不可信（记录 " + was + " 字节，应为约 2.4 GB），重新解压");
+            marker.delete();
         }
+        /* 2026-11-29：删掉了"resources 和 exe 都在就算完成"这个宽松判据。
+         *
+         * 它是错的：分卷按字母序解压，game_00 里就有 isaac-ng.exe.unpacked，
+         * game_01/02 里是 resources/packed。所以解到第 2 卷时两个条件都已成立，
+         * 但文件远远不全 —— 恰好就是"解压被打断"最常见的状态。那时跳过解压，
+         * 等于把一棵残缺的树当成好的交给游戏。
+         *
+         * 现在只认 .assets_ok 标记，而这个标记只有完整解压、且关键文件校验通过
+         * 之后才写。重装时如果真的已经解压完整，标记还在，仍然不会重复劳动。 */
         if (!dst.isDirectory() && !dst.mkdirs()) {
             log("!! 无法创建 " + dst);
             return dst;
         }
+        /* 2026-11-29：写 2.4 GB 之前先看空间。
+         * 少了这一步，空间不足的设备会写到一半 ENOSPC，唯一的痕迹是一行
+         * 没人看得到的日志，随后 launch 拿着半残的目录继续跑。改成直接报在屏幕上。 */
+        long need = 2600L * 1024 * 1024;
+        long avail = dst.getUsableSpace();
+        if (avail > 0 && avail < need) {
+            final String msg = "存储空间不足：需要 " + (need / 1024 / 1024)
+                    + " MB，可用 " + (avail / 1024 / 1024) + " MB";
+            log("!! " + msg);
+            runOnUiThread(new Runnable() {
+                public void run() { if (status != null) status.setText(msg); }
+            });
+            return dst;
+        }
+
         String[] vols;
         try {
             vols = getAssets().list("");
         } catch (IOException e) {
             log("!! 读取 assets 失败: " + e);
+            failOnUi("读取内嵌资源失败：" + e);
             return dst;
         }
         java.util.Arrays.sort(vols);
+        /* 2026-11-29：这里原来是一条静默失败路径。
+         * 如果 list("") 返回空、或者没有任何 .zip，下面的循环一次都不执行，
+         * 写一个空标记、把一个空目录交给 launch()，然后 App 就那么坐着 ——
+         * 内存占用很低、哪里都没有一行错误。现在明确报出来。 */
+        int zipCount = 0;
+        for (String v : vols) if (v.endsWith(".zip")) zipCount++;
+        if (zipCount == 0) {
+            StringBuilder sb = new StringBuilder();
+            for (String v : vols) { if (sb.length() < 200) sb.append(v).append(' '); }
+            String msg = "APK 内没有找到资源分卷（assets 列出 "
+                    + vols.length + " 项：" + sb + "）";
+            log("!! " + msg);
+            failOnUi(msg);
+            return dst;
+        }
+        log(">> 找到 " + zipCount + " 个资源分卷，可用空间 " + (avail / 1024 / 1024) + " MB");
         int nVol = 0, nFile = 0;
         long nBytes = 0;
         final long t0 = System.currentTimeMillis();
+        long lastUiMs = t0;
         byte[] buf = new byte[1 << 20];
         try {
             for (String vol : vols) {
                 if (!vol.endsWith(".zip")) continue;
                 nVol++;
-                log(">> 正在解压 " + vol);
+                log(">> 正在解压 " + vol + "（第 " + nVol + "/" + zipCount + " 卷）");
                 /* ZipInputStream 第二个参数是 Charset，不是缓冲区大小 ——
                  * 1 MiB 是下面分配的读缓冲。 */
                 java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(
@@ -1259,6 +1339,18 @@ public class MainActivity extends Activity {
                         zis.closeEntry();
                         continue;
                     }
+                    /* 2026-11-29：续传。
+                     * 2.4 GB 的解压在低端机上可能要几十分钟，中途被打断（切后台、
+                     * 低内存杀进程、没电）很常见。原来每次都从第 1 个文件重来。
+                     * 现在目标文件已存在且长度一致就跳过写入——但仍要把流读完，
+                     * 否则 ZipInputStream 到不了下一个条目。 */
+                    if (out.isFile() && e.getSize() > 0 && out.length() == e.getSize()) {
+                        int r0;
+                        while ((r0 = zis.read(buf)) > 0) nBytes += r0;
+                        zis.closeEntry();
+                        nFile++;
+                        continue;
+                    }
                     FileOutputStream fos = new FileOutputStream(out);
                     int r;
                     while ((r = zis.read(buf)) > 0) {
@@ -1269,9 +1361,16 @@ public class MainActivity extends Activity {
                     fos.close();
                     zis.closeEntry();
                     nFile++;
-                    if ((nFile % 2000) == 0) {
+                    /* 2026-11-29：200 个文件或每 2 秒更新一次，以先到者为准。
+                     * 原来每 2000 个文件才更新，而慢速 eMMC 上单个文件可能 10 ms
+                     * —— 状态栏可以整整 20 秒不动，看起来就像死了。 */
+                    long nowMs = System.currentTimeMillis();
+                    if ((nFile % 200) == 0 || (nowMs - lastUiMs) >= 2000) {
+                        lastUiMs = nowMs;
                         final String msg = "解压资源 " + (nBytes / (1024 * 1024))
-                                + " MB / " + nFile + " 个文件";
+                                + " MB / " + nFile + " 个文件（第 "
+                                + nVol + "/" + zipCount + " 卷，"
+                                + ((nowMs - t0) / 1000) + " 秒）";
                         log("   ... " + msg);
                         runOnUiThread(new Runnable() {
                             public void run() {
@@ -1281,6 +1380,18 @@ public class MainActivity extends Activity {
                     }
                 }
                 zis.close();
+            }
+            /* 2026-11-29：只有游戏起不来所必需的文件真的到位，才算完成。
+             * 原来标记是无条件写的，于是"解了一半"被记录成"成功"，永远不会重试。 */
+            File needExe = new File(dst, "isaac-ng.exe.unpacked");
+            File needRes = new File(dst, "resources/packed");
+            if (!needExe.isFile() || !needRes.isDirectory()) {
+                String msg = "解压不完整：缺 " + (needExe.isFile() ? "" : "isaac-ng.exe.unpacked ")
+                        + (needRes.isDirectory() ? "" : "resources/packed/");
+                log("!! " + msg + "（已解 " + nFile + " 个文件 / "
+                        + (nBytes / (1024 * 1024)) + " MB）");
+                failOnUi(msg);
+                return dst;
             }
             try {
                 java.io.FileWriter w = new java.io.FileWriter(marker);
@@ -1293,7 +1404,9 @@ public class MainActivity extends Activity {
                     + " MB，共 " + nVol + " 卷，用时 "
                     + ((System.currentTimeMillis() - t0) / 1000) + " 秒");
         } catch (Exception e) {
-            log("!! 解压失败: " + e);
+            log("!! 解压失败（已解 " + nFile + " 个文件 / "
+                    + (nBytes / (1024 * 1024)) + " MB）: " + e);
+            failOnUi("解压资源失败：" + e);
         }
         return dst;
     }
