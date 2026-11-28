@@ -14,7 +14,7 @@ it exists so whoever publishes the archive does not have to rewrite the framing
 from scratch — and so the framing stays honest about what this is and is not.
 
 In this tree the file is English throughout; the Chinese counterpart lives in
-`isaac-arm64-zh/ANNOUNCEMENT.md`. Keep the two in step if you edit either: the
+`tboi-arm64-zh/ANNOUNCEMENT.md`. Keep the two in step if you edit either: the
 facts in them must not drift apart, only the language should differ.
 
 Three things every version says, on purpose, because they are the three
@@ -63,7 +63,7 @@ You build it yourself, and you must own a legitimate PC copy of Repentance
 v1.7.9b (J835). See DISTRIBUTION.md for exactly what you have to supply.
 
   REPOSITORY (both languages):
-  https://github.com/chenxukk-web/isaac-arm64
+  https://github.com/chenxukk-web/tboi-arm64
 
 Upstream project this is built on — the PS Vita port, GPL-2.0, still the best
 reference for how the recompilation works:
@@ -211,7 +211,7 @@ copy of Repentance v1.7.9b (J835).
 https://github.com/0xl0cal/repentogxm
 
 **Repository (both languages, includes a 3 min device demo):**
-https://github.com/chenxukk-web/isaac-arm64
+https://github.com/chenxukk-web/tboi-arm64
 
 **Measured on one device** (Adreno 830 / Android 17): 56.9 fps median over 142
 samples, ~18.7 s cold start, no crashes. Other GPUs unknown.
@@ -268,7 +268,7 @@ Lua 5.3.3 headers, and gl4es's `libGL.a`. On a fresh unpack:
 `isaac-ng.exe`, or it won't start. See `DISTRIBUTION.md`.
 
 **Repository (both languages):**
-https://github.com/chenxukk-web/isaac-arm64
+https://github.com/chenxukk-web/tboi-arm64
 
 **Provenance, plainly.** All the documents are AI-written, across many sessions,
 from this project's device logs and source. The logs are real; the numbers trace

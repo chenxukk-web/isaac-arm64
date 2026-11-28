@@ -452,7 +452,7 @@ layer entries implemented: 370 (with overlap, 366 of 413 imports covered)
 > names — they are the diagnostic search keys. **All runtime log strings are in
 > English** (unified on 2026-11-12) for automated parsing. Source comments in
 > this tree are English too (translated on 2026-11-12 from the investigation
-> notes; the Chinese originals are in `isaac-arm64-zh/`). Comments do not affect
+> notes; the Chinese originals are in `tboi-arm64-zh/`). Comments do not affect
 > the artifact.
 
 **`base=0x3c000000` is the only reliable signal that the shift worked.** Any

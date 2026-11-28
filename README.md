@@ -9,7 +9,7 @@ a native `.so`.
 56.9 fps median over 142 samples; the HUD font atlas fails to upload, and dense
 rooms drop frames. Both root causes are documented below.
 
-**Release:** [v0.1.2-alpha](https://github.com/chenxukk-web/isaac-arm64/releases/tag/v0.1.2-alpha)
+**Release:** [v0.1.2-alpha](https://github.com/chenxukk-web/tboi-arm64/releases/tag/v0.1.2-alpha)
 — source only, pre-release. Every release here is a pre-release by design, so the
 GitHub sidebar lists them under Releases without a "Latest" marker; the link above
 goes straight to the notes.
@@ -272,7 +272,7 @@ EOF
 > **Source comments are in English in this tree.** They are the record of the
 > investigation (each tagged with a date and its evidence), translated from the
 > original Chinese notes; the Chinese originals ship unchanged in
-> `isaac-arm64-zh/`. Comments do not enter the artifact and affect neither the
+> `tboi-arm64-zh/`. Comments do not enter the artifact and affect neither the
 > build nor runtime behaviour.
 
 ---
@@ -444,7 +444,7 @@ This project ships **two source trees** that build to functionally identical
 - **the repository root** (English) — English throughout wherever it matters.
 - **`zh/`** — identical code, Chinese working notes.
 
-(The release archive splits them into `isaac-arm64-en/` and `isaac-arm64-zh/`
+(The release archive splits them into `tboi-arm64-en/` and `tboi-arm64-zh/`
 instead; the contents are the same.)
 
 Verified by compiling the same file both ways (`clang -O2 -fPIC`) and comparing

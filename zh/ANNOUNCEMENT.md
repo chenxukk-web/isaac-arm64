@@ -58,7 +58,7 @@
 （J835）。具体要准备哪些文件见 DISTRIBUTION.md。
 
   仓库（中英双语）：
-  https://github.com/chenxukk-web/isaac-arm64
+  https://github.com/chenxukk-web/tboi-arm64
 
 本项目建立在它之上——上游是 PS Vita 移植版，GPL-2.0，仍然是理解"重编译到底是
 怎么做的"最好的参照：
@@ -184,7 +184,7 @@ v1.7.9b（J835）。
 https://github.com/0xl0cal/repentogxm
 
 **仓库（中英双语，含 3 分钟真机演示）：**
-https://github.com/chenxukk-web/isaac-arm64
+https://github.com/chenxukk-web/tboi-arm64
 
 **实测（单设备 Adreno 830 / Android 17）：** 142 个采样中位 56.9 fps，冷启动
 约 18.7 秒，当前构建无崩溃。其他 GPU 未知。
@@ -240,7 +240,7 @@ Lua 5.3.3 头文件、gl4es 的 `libGL.a`。刚解压时验证：
 `isaac-ng.exe`，否则起不来。清单见 `DISTRIBUTION.md`。
 
 **仓库（中英双语，含 3 分钟真机演示）：**
-https://github.com/chenxukk-web/isaac-arm64
+https://github.com/chenxukk-web/tboi-arm64
 
 **为什么不再开发：** 一台手机跑 Termux，没 PC 没 CI。每次改动要重编 192 个单元
 （208 MB，10-20 分钟），再手动装 APK（`pm install` 被 SELinux 挡住），再玩到

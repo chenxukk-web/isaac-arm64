@@ -7,7 +7,7 @@
 **现状：能启动、能玩、能打——但有两个看得见的缺陷。** 142 个采样中位帧率
 56.9 fps；HUD 字体图集上传失败，密集房间会掉帧。两个根因都写在下面。
 
-**发布：** [v0.1.2-alpha](https://github.com/chenxukk-web/isaac-arm64/releases/tag/v0.1.2-alpha)
+**发布：** [v0.1.2-alpha](https://github.com/chenxukk-web/tboi-arm64/releases/tag/v0.1.2-alpha)
 ——仅有源码，预发布。这里每个发布都是预发布，所以 GitHub 侧栏会把它们列在
 Releases 下、不带「Latest」标记；上面的链接直达发布说明。
 
@@ -190,7 +190,7 @@ mode `0x01` 46/48，mode `0x02` 1531/4180，缺的那部分正好是 `0x400` 块
 | 八份文档 | **中文** | 英文 |
 | 源码注释 | **中文**（原始排查记录） | 英文（全部翻译） |
 
-（发布压缩包里这两份是 `isaac-arm64-en/` 与 `isaac-arm64-zh/` 两个目录，
+（发布压缩包里这两份是 `tboi-arm64-en/` 与 `tboi-arm64-zh/` 两个目录，
 内容相同。）
 
 **注释不进编译产物。** 这一点已用目标文件比对验证：两棵树的全部 20 个
