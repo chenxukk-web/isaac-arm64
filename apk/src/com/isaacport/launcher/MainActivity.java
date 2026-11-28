@@ -648,10 +648,63 @@ public class MainActivity extends Activity {
      *
      * Why an external .so must be copied into the private directory: /storage/emulated is noexec,
      * so System.load() from there fails. The private directory (ext4) works. */
+    /* * 2026-11-29: decide the mode from the address space instead of by trying.
+     *
+     * The guest image can only live at 0x3C000000 -- the translated code carries
+     * that base in absolute form (ldd(0x3c7fe378) and so on), and the loader rejects
+     * any other target. In a separate process that range is free; inside the app
+     * process ART may already own it. Measured on one device:
+     *
+     *     used 12c00000..42c00000  (768 MB)     covers 0x3C000000
+     *
+     * There the in-process attempt got as far as image load, failed, and the only
+     * recovery was to write the 'exec' switch and wait for the next launch. Reading
+     * /proc/self/maps answers the same question up front, so the first launch picks
+     * the mode that can actually work.
+     *
+     * The window checked is the image plus its reserve, 0x3C000000..0x3C900000. */
+    private boolean guestBaseOccupied() {
+        BufferedReader r = null;
+        try {
+            r = new BufferedReader(new java.io.FileReader("/proc/self/maps"), 8192);
+            String line;
+            final long lo = 0x3C000000L, hi = 0x3C900000L;
+            while ((line = r.readLine()) != null) {
+                int dash = line.indexOf('-');
+                if (dash <= 0) continue;
+                int sp = line.indexOf(' ');
+                if (sp < dash || sp + 1 >= line.length()) continue;
+                char perm = line.charAt(sp + 1);
+                if (perm != 'r' && perm != 'w' && perm != 'x') continue;
+                long a, b;
+                try {
+                    a = Long.parseLong(line.substring(0, dash), 16);
+                    b = Long.parseLong(line.substring(dash + 1, sp), 16);
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+                if (a < hi && b > lo) {
+                    log(">> guest window 0x3C000000 is occupied by "
+                            + String.format(java.util.Locale.US, "%x-%x", a, b));
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            log(">> cannot read /proc/self/maps (" + e + "); assuming free");
+        } finally {
+            if (r != null) try { r.close(); } catch (Exception ignored) { }
+        }
+        return false;
+    }
+
     private boolean useInProcess(File externalDir) {
         try {
             if (new File(externalDir, "exec").exists()) {
                 log(">> mode: child process (found the exec switch file)");
+                return false;
+            }
+            if (guestBaseOccupied()) {
+                log(">> mode: child process (the guest base is taken in this process)");
                 return false;
             }
             if (resolveSoPath(externalDir) != null) {
@@ -1243,6 +1296,74 @@ public class MainActivity extends Activity {
                 || new File(dir, "isaac-ng.exe.unpacked").isFile();
     }
 
+    /* * 2026-11-29: the child-process build now ships inside the APK too.
+     *
+     * Why both forms exist: in-process mode is faster but needs the guest image at
+     * 0x3C000000, and inside an app process ART may already own that range. Measured
+     * on one device: used 12c00000..42c00000 (768 MB), which covers 0x3C000000, so
+     * image load failed and the game never started -- while the same build runs fine
+     * on a device whose ART layout leaves the window free.
+     *
+     * A separate process has a clean address space, so the same image loads at its
+     * compiled base. That is the fallback for devices like the one above.
+     *
+     * The PIE is stored uncompressed under assets/isaac and copied into the private
+     * directory because the external tree is mounted noexec. */
+    private File ensureExecExtracted() {
+        File dir = new File(getFilesDir(), "bin");
+        File exe = new File(dir, EXE_NAME);
+        long want;
+        try {
+            android.content.res.AssetFileDescriptor afd = getAssets().openFd("isaac");
+            want = afd.getLength();
+            afd.close();
+        } catch (Exception e) {
+            log("!! no child-process binary in the APK (" + e + ")");
+            return null;
+        }
+        if (exe.isFile() && exe.length() == want) {
+            return exe;
+        }
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            log("!! cannot create " + dir);
+            return null;
+        }
+        log(">> extracting child-process binary (" + (want / (1024 * 1024)) + " MB)");
+        InputStream in = null;
+        FileOutputStream out = null;
+        try {
+            in = getAssets().open("isaac");
+            out = new FileOutputStream(exe);
+            byte[] buf = new byte[1 << 20];
+            int r;
+            long n = 0;
+            while ((r = in.read(buf)) > 0) { out.write(buf, 0, r); n += r; }
+            out.flush();
+            out.close();
+            out = null;
+            in.close();
+            in = null;
+            if (n != want) {
+                log("!! child-process binary truncated: " + n + " / " + want);
+                exe.delete();
+                return null;
+            }
+            /* The private directory is ext4 (the external one is FUSE noexec),
+             * so this is the only place from which execve can work. */
+            if (!exe.setExecutable(true, false)) {
+                log("!! cannot mark the child-process binary executable");
+            }
+            log(">> child-process binary ready: " + exe.getAbsolutePath());
+            return exe;
+        } catch (Exception e) {
+            log("!! extracting the child-process binary failed: " + e);
+            return null;
+        } finally {
+            if (in != null) try { in.close(); } catch (Exception ignored) { }
+            if (out != null) try { out.close(); } catch (Exception ignored) { }
+        }
+    }
+
     /** Show a fatal startup problem on screen as well as in the log.
      * Without this, every failure in the extraction path was invisible: the
      * status line kept showing "starting..." forever and the log sat in a
@@ -1494,6 +1615,16 @@ public class MainActivity extends Activity {
             return exe;
         }
 
+        /* ---- 1b) a PIE already extracted from assets ---- *
+         * Reached only when the external tree has no 'isaac', which is the case on
+         * any device other than the development one. The copy is complete and
+         * executable or ensureExecExtracted would not have left it there. */
+        if (exe.isFile() && exe.length() > 0 && exe.canExecute()) {
+            log(">> exe   = " + exe + " (" + exe.length()
+                    + " bytes, source=assets PIE)");
+            return exe;
+        }
+
         /* ---- 2) fall back to the payload inside the APK ---- */
         String libDir = getApplicationInfo().nativeLibraryDir;
         File packed = new File(libDir == null ? "" : libDir, PAYLOAD);
@@ -1579,7 +1710,9 @@ public class MainActivity extends Activity {
             return;
         }
         try {
-            startSubprocess(resolveExe(externalDir), gameDir, externalDir);
+            File pie = ensureExecExtracted();
+            startSubprocess(pie != null ? pie : resolveExe(externalDir),
+                    gameDir, externalDir);
         } catch (Exception e) {
             log("!! launch failed: " + e);
             Log.e(TAG, "launch failed", e);

@@ -135,7 +135,9 @@ step "2. manifest + resources (aapt2 link, no res/ dir needed)"
 # (This script is English throughout in both trees; keep it that way.)
 ASSETS_ARG=""
 if [ -d "$ASSETS" ] && [ -n "$(ls -A "$ASSETS" 2>/dev/null)" ]; then
-    ASSETS_ARG="-A $ASSETS -0 .zip"
+    ASSETS_ARG="-A $ASSETS -0 .zip -0 isaac"
+    # -0 isaac: the child-process PIE. Compressing it saves nothing and
+    # aapt2 must not repack an ELF that will be exec'd after extraction.
     say "  assets: $ASSETS ($(ls "$ASSETS" | grep -c '\.zip$') volumes)"
 fi
 

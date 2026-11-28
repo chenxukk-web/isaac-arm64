@@ -644,10 +644,125 @@ public class MainActivity extends Activity {
      *
      * 为什么外置 .so 要拷到私有目录：/storage/emulated 是 noexec，
      * System.load() 从那里会失败。私有目录（ext4）可以。 */
+    /* 2026-11-29：用地址空间判断模式，而不是靠试。
+     *
+     * guest 镜像只能落在 0x3C000000 —— 翻译出来的代码把这个基址写成了绝对值
+     * （ldd(0x3c7fe378) 之类），加载器也拒绝任何其它 target。独立进程里这段地址
+     * 是空的；在 App 进程内，ART 可能已经占了它。实测某台设备：
+     *
+     *     used 12c00000..42c00000  (768 MB)     覆盖了 0x3C000000
+     *
+     * 那台机器上进程内模式一路走到 image load 才失败，唯一的补救是写 exec 开关
+     * 文件、等下次启动。读 /proc/self/maps 就能提前回答同一个问题，于是第一次
+     * 启动就能选对能跑的那个模式。
+     *
+     * 检查的窗口是镜像加预留：0x3C000000..0x3C900000。 */
+    /* 2026-11-29：子进程版本现在也打进 APK 了。
+     *
+     * 为什么两种形态都要：进程内模式更快，但要求 guest 镜像落在 0x3C000000，
+     * 而在 App 进程内 ART 可能已经占了那段。实测某台设备 used 12c00000..42c00000
+     * （768 MB），正好覆盖 0x3C000000，image load 失败、游戏起不来 —— 而同一份
+     * 构建在 ART 布局没占那块窗的设备上跑得好好的。
+     *
+     * 独立进程地址空间干净，同一份镜像就能落在编译基址上。这就是上面那类设备的退路。
+     *
+     * PIE 以不压缩形式存在 assets/isaac，复制到私有目录 —— 外部目录是 noexec。 */
+    private File ensureExecExtracted() {
+        File dir = new File(getFilesDir(), "bin");
+        File exe = new File(dir, EXE_NAME);
+        long want;
+        try {
+            android.content.res.AssetFileDescriptor afd = getAssets().openFd("isaac");
+            want = afd.getLength();
+            afd.close();
+        } catch (Exception e) {
+            log("!! APK 里没有子进程二进制（" + e + "）");
+            return null;
+        }
+        if (exe.isFile() && exe.length() == want) {
+            return exe;
+        }
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            log("!! 无法创建 " + dir);
+            return null;
+        }
+        log(">> 正在解压子进程二进制（" + (want / (1024 * 1024)) + " MB）");
+        InputStream in = null;
+        FileOutputStream out = null;
+        try {
+            in = getAssets().open("isaac");
+            out = new FileOutputStream(exe);
+            byte[] buf = new byte[1 << 20];
+            int r;
+            long n = 0;
+            while ((r = in.read(buf)) > 0) { out.write(buf, 0, r); n += r; }
+            out.flush();
+            out.close();
+            out = null;
+            in.close();
+            in = null;
+            if (n != want) {
+                log("!! 子进程二进制被截断：" + n + " / " + want);
+                exe.delete();
+                return null;
+            }
+            /* 私有目录是 ext4（外部是 FUSE noexec），execve 只有这里能成 */
+            if (!exe.setExecutable(true, false)) {
+                log("!! 无法给子进程二进制加可执行权限");
+            }
+            log(">> 子进程二进制就绪：" + exe.getAbsolutePath());
+            return exe;
+        } catch (Exception e) {
+            log("!! 解压子进程二进制失败：" + e);
+            return null;
+        } finally {
+            if (in != null) try { in.close(); } catch (Exception ignored) { }
+            if (out != null) try { out.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    private boolean guestBaseOccupied() {
+        BufferedReader r = null;
+        try {
+            r = new BufferedReader(new java.io.FileReader("/proc/self/maps"), 8192);
+            String line;
+            final long lo = 0x3C000000L, hi = 0x3C900000L;
+            while ((line = r.readLine()) != null) {
+                int dash = line.indexOf('-');
+                if (dash <= 0) continue;
+                int sp = line.indexOf(' ');
+                if (sp < dash || sp + 1 >= line.length()) continue;
+                char perm = line.charAt(sp + 1);
+                if (perm != 'r' && perm != 'w' && perm != 'x') continue;
+                long a, b;
+                try {
+                    a = Long.parseLong(line.substring(0, dash), 16);
+                    b = Long.parseLong(line.substring(dash + 1, sp), 16);
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+                if (a < hi && b > lo) {
+                    log(">> guest 窗口 0x3C000000 已被占用："
+                            + String.format(java.util.Locale.US, "%x-%x", a, b));
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            log(">> 读不到 /proc/self/maps（" + e + "）；按空闲处理");
+        } finally {
+            if (r != null) try { r.close(); } catch (Exception ignored) { }
+        }
+        return false;
+    }
+
     private boolean useInProcess(File externalDir) {
         try {
             if (new File(externalDir, "exec").exists()) {
                 log(">> 模式: 子进程（发现 exec 开关文件）");
+                return false;
+            }
+            if (guestBaseOccupied()) {
+                log(">> 模式: 子进程（guest 基址已被本进程占用）");
                 return false;
             }
             if (resolveSoPath(externalDir) != null) {
@@ -1463,6 +1578,15 @@ public class MainActivity extends Activity {
             return exe;
         }
 
+        /* ---- 1b) 已经从 assets 解压出来的 PIE ---- *
+         * 只有外部目录里没有 isaac 才会到这里，也就是除开发机以外的任何设备。
+         * 文件完整且可执行，否则 ensureExecExtracted 不会把它留在那儿。 */
+        if (exe.isFile() && exe.length() > 0 && exe.canExecute()) {
+            log(">> exe   = " + exe + "（" + exe.length()
+                    + " 字节，来源=assets PIE）");
+            return exe;
+        }
+
         /* ---- 2) 回退到 APK 内的 payload ---- */
         String libDir = getApplicationInfo().nativeLibraryDir;
         File packed = new File(libDir == null ? "" : libDir, PAYLOAD);
@@ -1548,7 +1672,9 @@ public class MainActivity extends Activity {
             return;
         }
         try {
-            startSubprocess(resolveExe(externalDir), gameDir, externalDir);
+            File pie = ensureExecExtracted();
+            startSubprocess(pie != null ? pie : resolveExe(externalDir),
+                    gameDir, externalDir);
         } catch (Exception e) {
             log("!! launch 失败: " + e);
             Log.e(TAG, "launch failed", e);
