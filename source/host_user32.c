@@ -2263,15 +2263,46 @@ _Static_assert(sizeof u_table / sizeof u_table[0] == 59u,
                "USER32 dispatch table must cover exactly 59 imports");
 
 /* On a hit, run it, write c->eax, clean the stack and return 1; on a miss return 0 (the framework reports the symbol name). */
+/* * 2026-11-29: hash index instead of a linear scan, for the reason spelled out
+ * in host_android_dispatch.
+ *
+ * This table sits in front of host_gl_dispatch, so the 59 entries here were
+ * scanned in full on every OpenGL import. A frame runs a few thousand GL
+ * imports, all of them missing here first: 59 x 20 ns x a few thousand is tens
+ * of milliseconds per frame, which is why the pacing work alone did not make
+ * dense rooms smooth. */
+#define U_HSIZE 128                        /* 2x U_NTBL(59), power of two */
+static int u_hidx[U_HSIZE];
+static int u_hready;
+
+static unsigned u_hash(const char *s)
+{
+    unsigned h = 2166136261u;
+    while (*s) { h ^= (unsigned char)*s++; h *= 16777619u; }
+    return h;
+}
+
+static void u_hbuild(void)
+{
+    for (int i = 0; i < U_HSIZE; i++) u_hidx[i] = -1;
+    for (int i = 0; i < U_NTBL; i++) {
+        unsigned h = u_hash(u_table[i].name) & (U_HSIZE - 1);
+        while (u_hidx[h] >= 0) h = (h + 1) & (U_HSIZE - 1);
+        u_hidx[h] = i;
+    }
+    u_hready = 1;
+}
+
 int host_user32_dispatch(CPU *__restrict c, const char *name)
 {
-    int i;
     if (!c || !name) return 0;
-    for (i = 0; i < U_NTBL; i++) {
-        if (strcmp(u_table[i].name, name) == 0) {
-            u_table[i].fn(c);
-            return 1;
-        }
+    if (!u_hready) u_hbuild();
+    unsigned h = u_hash(name) & (U_HSIZE - 1);
+    for (int n = 0; n < U_HSIZE; n++) {
+        int k = u_hidx[h];
+        if (k < 0) return 0;
+        if (!strcmp(u_table[k].name, name)) { u_table[k].fn(c); return 1; }
+        h = (h + 1) & (U_HSIZE - 1);
     }
     return 0;
 }

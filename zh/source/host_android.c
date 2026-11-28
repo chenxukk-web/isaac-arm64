@@ -1207,14 +1207,50 @@ static const entry TBL[] = {
 };
 #define NTBL ((int)(sizeof TBL / sizeof TBL[0]))
 
+/* 2026-11-29：FNV-1a 哈希索引，替代线性扫描。
+ *
+ * 旧实现是对 NTBL 项做线性 strcmp，而这个 dispatch 排在分发链第一位
+ * （host_main.c 依次试 android、crt、lua、user32、gl……）。于是游戏里每一次
+ * import —— 实测某一帧有 46 万次 —— 在真正干活之前都要先付 NTBL 次失败的 strcmp。
+ *
+ * 与设备 [stall] 日志对得上的算术：
+ *   460000 次 × 约 200 次 strcmp × 约 20 ns ≈ 1060 ms
+ * 正好是 frame#156 记录的 1060.3 ms，那一行写着 previous import=free、
+ * imports during it=463137。
+ *
+ * 换成索引后，命中只需一次哈希加一次比较。 */
+#define AND_HSIZE 256                      /* NTBL(97) 的 2 倍，2 的幂 */
+static int and_hidx[AND_HSIZE];            /* 指向 TBL，-1 为空 */
+static int and_hready;
+
+static unsigned and_hash(const char *s)
+{
+    unsigned h = 2166136261u;
+    while (*s) { h ^= (unsigned char)*s++; h *= 16777619u; }
+    return h;
+}
+
+static void and_hbuild(void)
+{
+    for (int i = 0; i < AND_HSIZE; i++) and_hidx[i] = -1;
+    for (int i = 0; i < NTBL; i++) {
+        unsigned h = and_hash(TBL[i].name) & (AND_HSIZE - 1);
+        while (and_hidx[h] >= 0) h = (h + 1) & (AND_HSIZE - 1);
+        and_hidx[h] = i;
+    }
+    and_hready = 1;
+}
+
 int host_android_dispatch(CPU *__restrict c, const char *name)
 {
     if (!name) return 0;
-    for (int i = 0; i < NTBL; i++) {
-        if (strcmp(TBL[i].name, name) == 0) {
-            TBL[i].fn(c);
-            return 1;
-        }
+    if (!and_hready) and_hbuild();
+    unsigned h = and_hash(name) & (AND_HSIZE - 1);
+    for (int n = 0; n < AND_HSIZE; n++) {
+        int k = and_hidx[h];
+        if (k < 0) return 0;
+        if (!strcmp(TBL[k].name, name)) { TBL[k].fn(c); return 1; }
+        h = (h + 1) & (AND_HSIZE - 1);
     }
     return 0;
 }

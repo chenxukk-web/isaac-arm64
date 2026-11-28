@@ -1207,14 +1207,51 @@ static const entry TBL[] = {
 };
 #define NTBL ((int)(sizeof TBL / sizeof TBL[0]))
 
+/* * 2026-11-29: FNV-1a hash index instead of a linear scan.
+ *
+ * The old body was a linear strcmp over all NTBL entries, and this dispatch
+ * runs first in the chain (host_main.c tries android, then crt, then lua,
+ * user32, gl, ...). So every single import in the game -- 460k of them in one
+ * measured frame -- paid up to NTBL failed strcmps before anything else ran.
+ *
+ * Device arithmetic that matches the [stall] log exactly:
+ *   460000 imports x ~200 strcmp x ~20 ns = ~1060 ms
+ * which is the 1060.3 ms frame at frame#156, recorded with
+ * previous import=free and imports during it=463137.
+ *
+ * With the index a hit costs one hash plus one comparison. */
+#define AND_HSIZE 256                      /* 2x NTBL(97), power of two */
+static int and_hidx[AND_HSIZE];            /* index into TBL, -1 = empty */
+static int and_hready;
+
+static unsigned and_hash(const char *s)
+{
+    unsigned h = 2166136261u;
+    while (*s) { h ^= (unsigned char)*s++; h *= 16777619u; }
+    return h;
+}
+
+static void and_hbuild(void)
+{
+    for (int i = 0; i < AND_HSIZE; i++) and_hidx[i] = -1;
+    for (int i = 0; i < NTBL; i++) {
+        unsigned h = and_hash(TBL[i].name) & (AND_HSIZE - 1);
+        while (and_hidx[h] >= 0) h = (h + 1) & (AND_HSIZE - 1);
+        and_hidx[h] = i;
+    }
+    and_hready = 1;
+}
+
 int host_android_dispatch(CPU *__restrict c, const char *name)
 {
     if (!name) return 0;
-    for (int i = 0; i < NTBL; i++) {
-        if (strcmp(TBL[i].name, name) == 0) {
-            TBL[i].fn(c);
-            return 1;
-        }
+    if (!and_hready) and_hbuild();
+    unsigned h = and_hash(name) & (AND_HSIZE - 1);
+    for (int n = 0; n < AND_HSIZE; n++) {
+        int k = and_hidx[h];
+        if (k < 0) return 0;
+        if (!strcmp(TBL[k].name, name)) { TBL[k].fn(c); return 1; }
+        h = (h + 1) & (AND_HSIZE - 1);
     }
     return 0;
 }

@@ -387,6 +387,20 @@ int guest_host_import(CPU *__restrict c, const char *name) {
                   g_host_import_calls, name ? name : "?", ret, c->ebp, c->esp); }
     if (host_android_dispatch(c, name)) goto done;
     if (host_crt_dispatch(c, name)) goto done;
+    /* 2026-11-29：libc 的 file/stdio/time 三组从链尾提到了这里。
+     *
+     * 它们原来排在最后，前面挡着 lua、user32、gl、audio、msvcp、thread、sys
+     * —— 加上 android(97) 和 crt(85)，进来要先付约 220 次线性 strcmp。
+     * 设备日志数到 240 万次 fread 调用，光 fopen/fread/fclose 每个就要先过
+     * 约 394 次失败的 strcmp 才轮到自己的处理函数：
+     *   240万 × 394 × 约 20 ns ≈ 19 秒
+     * 启动耗时和进房间卡一秒，就花在这里。
+     *
+     * 这三组按短名（'!' 之后）匹配，而 android 和 crt 按完整的 'dll!func' 匹配，
+     * 两者不可能重叠，所以调整顺序不改变任何结果 —— 只改变命中前要做多少次比较。 */
+    if (host_crt_file_dispatch(c, name)) goto done;
+    if (host_crt_stdio_dispatch(c, name)) goto done;
+    if (host_crt_time_dispatch(c, name)) goto done;
     if (host_lua_dispatch(c, name)) goto done;
     if (host_user32_dispatch(c, name)) goto done;
     if (host_gl_dispatch(c, name)) goto done;
@@ -394,9 +408,6 @@ int guest_host_import(CPU *__restrict c, const char *name) {
     if (host_msvcp_dispatch(c, name)) goto done;
     if (host_thread_dispatch(c, name)) goto done;
     if (host_sys_dispatch(c, name)) goto done;
-    if (host_crt_file_dispatch(c, name)) goto done;
-    if (host_crt_time_dispatch(c, name)) goto done;
-    if (host_crt_stdio_dispatch(c, name)) goto done;
     if (host_steam_dispatch(c, name)) goto done;
     if (g_miss_printed < 20) {
         g_miss_printed++;
@@ -561,7 +572,18 @@ int main(int argc, char **argv) {
            host_crt_file_count(), host_crt_time_count(), host_sys_count());
 
 
-    const char *pe = "/data/data/com.termux/files/home/work/analysis/isaac-ng.exe.unpacked";
+    /* 2026-11-29：与英文版对齐。
+     *
+     * 这里原本写死 /data/data/com.termux/files/home/work/analysis/isaac-ng.exe.unpacked
+     * —— 这是 Termux 下的开发路径，App 沙箱既读不到、那个目录在设备上也不存在。
+     * 用中文版源码构建出的 .so 会在 guest_image_load 阶段直接失败。
+     * v0.1.1 修过英文版，中文版漏了。
+     *
+     * 现在默认相对当前工作目录（游戏目录），ISAAC_PE 仍可覆盖。 */
+    const char *pe = getenv("ISAAC_PE");
+    if (!pe || !*pe) pe = "./isaac-ng.exe.unpacked";
+    fprintf(stderr, "[boot] PE 路径 = %s\n", pe);
+    fflush(NULL);
 
     guest_register_all_imports();
     /* 只在进程内模式（或显式要求）时探测：子进程模式下地址空间本来就干净，
@@ -573,12 +595,17 @@ int main(int argc, char **argv) {
             probe_low4g();
     }
     if (guest_image_load(pe) != 0) {
-        puts("image load failed");
+        /* 2026-11-29：改走 stderr。进程内日志器不捕获 stdout，所以原来这行
+         * 加载失败时根本不会出现在日志里，看起来像"静默退出"、毫无线索。
+         * 与英文版对齐，并带上实际尝试的路径。 */
+        fprintf(stderr, "[boot] 镜像加载失败：'%s'\n", pe);
+        fflush(NULL);
         /* 加载失败时无论如何都要把布局打出来 —— 这就是排查的全部依据 */
         probe_low4g();
         return 1;
     }
-    printf("✓ image loaded base=0x%08x\n", (unsigned)GUEST_IMAGE_BASE);
+    fprintf(stderr, "[boot] 镜像已加载 base=0x%08x\n", (unsigned)GUEST_IMAGE_BASE);
+    fflush(NULL);
     host_boot_mark("PE image loaded");
     /* GL 后端：必须在任何 guest GL 调用之前建好 EGL 上下文。
      * 用 pbuffer 离屏跑；APK 阶段会换成 SurfaceView 的 window surface。

@@ -387,6 +387,22 @@ int guest_host_import(CPU *__restrict c, const char *name) {
                   g_host_import_calls, name ? name : "?", ret, c->ebp, c->esp); }
     if (host_android_dispatch(c, name)) goto done;
     if (host_crt_dispatch(c, name)) goto done;
+    /* * 2026-11-29: the libc file/stdio/time groups are hoisted from the bottom
+     * of the chain to here.
+     *
+     * They used to sit last, behind lua, user32, gl, audio, msvcp, thread and sys
+     * -- roughly 220 linear strcmps on the way in, after android(97) and crt(85).
+     * The device log counted 2400000 fread calls, so fopen/fread/fclose alone paid
+     * about 394 failed strcmps each before reaching their handler:
+     *   2400000 x 394 x ~20 ns ~ 19 seconds
+     * which is where the startup time and the one-second room stalls went.
+     *
+     * These three groups match on the short name (after '!'), while android and
+     * crt match the full 'dll!func' form, so the two cannot overlap and moving
+     * them changes no result -- only how many comparisons happen before a hit. */
+    if (host_crt_file_dispatch(c, name)) goto done;
+    if (host_crt_stdio_dispatch(c, name)) goto done;
+    if (host_crt_time_dispatch(c, name)) goto done;
     if (host_lua_dispatch(c, name)) goto done;
     if (host_user32_dispatch(c, name)) goto done;
     if (host_gl_dispatch(c, name)) goto done;
@@ -394,9 +410,6 @@ int guest_host_import(CPU *__restrict c, const char *name) {
     if (host_msvcp_dispatch(c, name)) goto done;
     if (host_thread_dispatch(c, name)) goto done;
     if (host_sys_dispatch(c, name)) goto done;
-    if (host_crt_file_dispatch(c, name)) goto done;
-    if (host_crt_time_dispatch(c, name)) goto done;
-    if (host_crt_stdio_dispatch(c, name)) goto done;
     if (host_steam_dispatch(c, name)) goto done;
     if (g_miss_printed < 20) {
         g_miss_printed++;
@@ -598,6 +611,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     fprintf(stderr, "[boot] image loaded base=0x%08x\n", (unsigned)GUEST_IMAGE_BASE);
+    fflush(NULL);
     host_boot_mark("PE image loaded");
     /* GL backend: the EGL context must exist before any guest GL call.
      * Runs offscreen on a pbuffer; the APK stage swaps in the SurfaceView window surface.

@@ -2046,11 +2046,43 @@ static const E TBL[] = {
 };
 #define NT ((int)(sizeof TBL / sizeof TBL[0]))
 
+/* 2026-11-29：和 host_android_dispatch 同样的线性扫描问题，详细说明见那里。
+ * 这张表是分发链上的第二个，所以真正住在链尾的函数（比如 fread）在这里
+ * 仍要先付全部 NT 次失败的 strcmp。设备上数到 240 万次 fread 调用，
+ * 这是整个程序里最热的一条路径。 */
+#define CRT_HSIZE 256                       /* NT(85) 的约 3 倍，2 的幂 */
+static int crt_hidx[CRT_HSIZE];
+static int crt_hready;
+
+static unsigned crt_hash(const char *s)
+{
+    unsigned h = 2166136261u;
+    while (*s) { h ^= (unsigned char)*s++; h *= 16777619u; }
+    return h;
+}
+
+static void crt_hbuild(void)
+{
+    for (int i = 0; i < CRT_HSIZE; i++) crt_hidx[i] = -1;
+    for (int i = 0; i < NT; i++) {
+        unsigned h = crt_hash(TBL[i].n) & (CRT_HSIZE - 1);
+        while (crt_hidx[h] >= 0) h = (h + 1) & (CRT_HSIZE - 1);
+        crt_hidx[h] = i;
+    }
+    crt_hready = 1;
+}
+
 int host_crt_dispatch(CPU *__restrict c, const char *name)
 {
     if (!name) return 0;
-    for (int i = 0; i < NT; i++)
-        if (strcmp(TBL[i].n, name) == 0) { TBL[i].f(c); return 1; }
+    if (!crt_hready) crt_hbuild();
+    unsigned h = crt_hash(name) & (CRT_HSIZE - 1);
+    for (int n = 0; n < CRT_HSIZE; n++) {
+        int k = crt_hidx[h];
+        if (k < 0) return 0;
+        if (!strcmp(TBL[k].n, name)) { TBL[k].f(c); return 1; }
+        h = (h + 1) & (CRT_HSIZE - 1);
+    }
     return 0;
 }
 int host_crt_count(void) { return NT; }
