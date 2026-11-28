@@ -109,6 +109,16 @@ handler's line names the signal, the fault address and the stage number, and
 `probe_low4g` output in the same file shows what the address space looked like at
 that moment.
 
+## 5a. Performance: no data here
+
+The process crashed after 7 s, and all of those 7 s were startup, so **nothing was
+collected about room transitions**. The known "about a second per room" problem
+cannot be judged improved or not from this record.
+
+`LIMITATIONS.md` §3a records that it is still unsolved elsewhere and what the
+remaining components are. Both devices need one run with `PROF=1` to turn that
+from a hypothesis into a finding.
+
 ## 6. Status of the embedded-resource path
 
 Unchanged and working. Nothing in this report argues against it.

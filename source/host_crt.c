@@ -138,6 +138,24 @@ unsigned  g_uaf_log_overflow;
 static int      g_keepres = -1;         /* -1 not probed / 0 off / 1 on */
 static unsigned g_keepres_n;            /* number of objects retained */
 static size_t   g_keepres_bytes;        /* bytes retained */
+
+/* * 2026-11-29: how many times the resource table has been scanned, separately
+ * from how many objects were retained.
+ *
+ * These were the same number and that was a defect. The guard was
+ * `g_keepres_n < 512`, i.e. "fewer than 512 objects retained" -- but that counter
+ * only grows when a scan FINDS something. A low hit rate therefore keeps the
+ * condition true forever: the log shows 50 retained, so every single free went on
+ * to scan the whole resource table. A room change frees thousands of objects, and
+ * each scan walks up to SCAN_BUDGET entries, so the cost lands exactly on the frame
+ * the player notices.
+ *
+ * Now the scan has its own budget. Once it is spent the guard stops scanning,
+ * which caps the one-off cost at 512 scans instead of one per free, and leaves the
+ * UAF protection doing the job it was added for: sampling the first frees after
+ * startup, when a stale-table free is most likely. */
+static unsigned g_keepres_scan;         /* resource-table scans performed */
+#define KEEPRES_MAX_SCANS 512u
 static const size_t KEEPRES_MAX_BYTES = 16u << 20;
 
 static int keepres_enabled(void)
@@ -173,8 +191,9 @@ static int keepres_enabled(void)
         break;
     }
     fprintf(stderr,
-        "[keepres] UAF suppression = %s (default on; cap 512 objects/16MB)\n",
-        g_keepres ? "on" : "off (found no_keepres)");
+        "[keepres] UAF suppression = %s (default on; cap 512 objects/16MB, "
+        "at most %u table scans)\n",
+        g_keepres ? "on" : "off (found no_keepres)", KEEPRES_MAX_SCANS);
     fflush(NULL);
     return g_keepres;
 }
@@ -989,8 +1008,11 @@ static void low_free(void *ptr)
      * the UAF block below called it again for the same ptr -- one guest table scanned twice.
      * Measured on device: a "prev import=free" frame stalls 4994 ms / 10858 ms, a main cause.
      *
-     * Now: merged into a single lookup, and the table is **no longer scanned once the
-     * diagnostic quota is spent**. Both reports only print the first 10 / 8 entries. */
+     * Now: merged into a single lookup, and the table is **no longer scanned once
+     * the scan budget is spent** (see KEEPRES_MAX_SCANS). The earlier text said
+     * "diagnostic quota", which conflated the hit count with the scan count -- the
+     * hit count never reached its cap on this workload, so the table was in fact
+     * scanned on every free. Both reports still print only the first 10 / 8 entries. */
     {
         uintptr_t up = (uintptr_t)ptr;
         int kp = keepres_enabled();
@@ -999,9 +1021,17 @@ static void low_free(void *ptr)
                        ((up & 0xfff00000UL) >= 0x60000000UL);
         /* ★ keepres must be **independent of the diagnostic quota**, or it stops
          * working once that quota is spent (it used to sit inside want_res||want_uaf, capped at 10). */
-        int want_keep = kp && (g_keepres_n < 512u) &&
-                        ((up & 0xfff00000UL) >= 0x40000000UL);
+        int want_keep = kp && (g_keepres_n < 512u)
+                        && (g_keepres_scan < KEEPRES_MAX_SCANS)
+                        && ((up & 0xfff00000UL) >= 0x40000000UL);
         if (want_res || want_uaf || want_keep) {
+            if (want_keep && ++g_keepres_scan == KEEPRES_MAX_SCANS) {
+                /* One line when the budget runs out, so the cost is visible in
+                 * the log without measuring every call. */
+                fprintf(stderr, "[keepres] scan budget spent: %u table scans done; "
+                        "frees no longer probe the table\n", KEEPRES_MAX_SCANS);
+                fflush(NULL);
+            }
             int in_res = res_table_contains(up);
             if (in_res && want_res) {
                 g_res_free_n++;

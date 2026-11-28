@@ -235,6 +235,57 @@ numbers above. `README.md` lists it as one of the two known defects and
 this with the instrumentation cost: removing the probes recovers ~3 fps; the
 dense-room drop is its own thing and needs that code change.
 
+### 3a. The one-second room transition is **not fixed**
+
+A commit in this release is titled "Import dispatch was O(n) string compares --
+the one-second room stalls". That title claims more than was delivered, and the
+correction belongs here rather than in a message nobody rereads.
+
+What was actually fixed: the dispatch tables were linear `strcmp` scans, and
+`fopen`/`fread`/`fclose` sat tenth in a chain of twelve. Benchmarked at 7.4x on
+the lookup alone. That is real, and it took a measured bite out of the stall.
+
+What was not fixed: the stall is still about a second, confirmed on a device
+after the change. So dispatch was **one component, not the whole cost**. The
+honest accounting of what the remaining second could be:
+
+| Candidate | Evidence | Status |
+|---|---|---|
+| Import dispatch | 463137 imports × 2.3 µs = 1060 ms in the log | reduced ~7x, no longer dominant |
+| `res_table_contains()` on every `free()` | see below | a defect was found and fixed; **not measured after the fix** |
+| Translated guest code | `[stall] imports during it=1042122` at 9.7 µs each — imports alone cannot explain that rate | unknown, needs CPU sampling |
+| Texture upload and inflate | rooms pull new atlases on entry | unmeasured |
+
+The second row is worth spelling out, because it was a genuine bug rather than an
+inherent cost. The keepres guard (UAF suppression) decided whether to scan the
+resource table with:
+
+```c
+int want_keep = kp && (g_keepres_n < 512u) && ...;   /* old */
+```
+
+`g_keepres_n` counts objects **retained**, and it only grows when a scan *finds*
+one. The device log shows 50 retained, so the condition stayed true forever and
+**every** free scanned the whole table. A room change frees thousands of objects,
+and each scan walks up to `SCAN_BUDGET` (262144) entries. That is the cost landing
+exactly on the frame the player notices.
+
+The guard now has its own scan counter and stops after 512 scans, with one log
+line when the budget is spent:
+
+```
+[keepres] scan budget spent: 512 table scans done; frees no longer probe the table
+```
+
+**This is a code change, not a measurement.** It has not been run. If a room
+transition is still slow after the next device run, that line tells you the scan
+budget was reached early and the cost was upfront, or it never appears and the
+cost is elsewhere.
+
+**What to measure next:** run with `PROF=1` (§8g describes the sampler) across a
+room change and read `prof_pc.txt`. Without that, every row in the table above
+stays a hypothesis. Tuning anything else first is guessing.
+
 ---
 
 ## 4. Version and mod compatibility is narrow
@@ -475,7 +526,7 @@ of behavioural equivalence. Say so plainly when reporting bugs.
 | Guest heap exhaustion | cause measured, cap raised | 2 device aborts at 1664 MB | long run after the 2640 MB change |
 | Internal waste from power-of-two blocks | measured design cost | up to 2x per allocation | raise the size-class ladder (1.25x/1.5x steps) |
 | Frame rate below the headline | measured | 142 samples, median 56.9 | rebuild without probes, re-measure |
-| Room-load stall ~1 s | measured | `[stall] 1016.5 ms` | not addressed |
+| Room-load stall ~1 s | **partly reduced, still ~1 s on device** | `[stall] 1016.5 ms`; import dispatch hashed (7.4x on lookup) and the keepres scan defect fixed, but the stall persisted after the first of those — see §3a | sample with `PROF=1` across a room change |
 | **Archive decoding is verifiable, and mostly verified** | measured 2026-11-27 | `tools/archives/verify_archives.c` recomputes the archive's own fold checksum per entry: mode `0x00` 2701/2701 pass, mode `0x01` 46/48, mode `0x02` only 1531/4180 because of the `0x400` chunk | decrypt the `0x400` chunks; see `STARTUP_AND_ARCHIVES.md` §3.0 |
 | **A `0x400` chunk in mode `0x02` is encrypted, not stored** | measured, and it invalidates the repack | pure-DEFLATE entries pass the fold checksum 1531/1531, entries containing a `0x400` chunk pass 0/29; the fast path calls `sub_005b06f0`, a PRNG-keyed XOR loop | the repack converts plaintext into `0x400` chunks, so the game decrypts it into noise — do not ship it until the PRNG seeding is recovered |
 | **The archive fold checksum is reproducible** | measured, 200/200 and then 2701/2701 | `rotr32(s,1)+word` from `0xababeb98`; the `0x200` staging area is cleared once, so a short final chunk keeps the previous chunk's bytes (zero-padding scores 55/200) | — |

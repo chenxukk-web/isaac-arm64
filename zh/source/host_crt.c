@@ -137,6 +137,19 @@ unsigned  g_uaf_log_overflow;
  * ========================================================================== */
 static int      g_keepres = -1;         /* -1 未探测 / 0 关 / 1 开 */
 static unsigned g_keepres_n;            /* 已保留对象数 */
+
+/* 2026-11-29：表扫描次数单独计数，不再和"保留对象数"共用一个变量。
+ *
+ * 原来守卫写的是 `g_keepres_n < 512`，即"保留数少于 512" —— 但这个计数器只在
+ * 扫描**命中**时才增长。命中率低时它永远够不着上限：日志显示只保留了 50 个，
+ * 于是每一次 free 都会把整张资源表扫一遍。一次房间切换要释放几千个对象，而每次
+ * 扫描最多走 SCAN_BUDGET 项 —— 这份开销正好落在玩家能感觉到的那一帧上。
+ *
+ * 现在扫描有自己的预算。用完之后守卫不再扫描，一次性成本被限制在 512 次扫描
+ * 而不是"每次 free 一次"，同时 UAF 防护仍然做它本来要做的事：对启动后最初的
+ * 那些 free 抽样，那时"释放了仍在表里的对象"最可能发生。 */
+static unsigned g_keepres_scan;         /* 已执行的资源表扫描次数 */
+#define KEEPRES_MAX_SCANS 512u
 static size_t   g_keepres_bytes;        /* 已保留字节数 */
 static const size_t KEEPRES_MAX_BYTES = 16u << 20;
 
@@ -173,8 +186,9 @@ static int keepres_enabled(void)
         break;
     }
     fprintf(stderr,
-        "[keepres] UAF suppression = %s (default on; cap 512 objects/16MB)\n",
-        g_keepres ? "on" : "off (found no_keepres)");
+        "[keepres] UAF suppression = %s (default on; cap 512 objects/16MB, "
+        "at most %u table scans)\n",
+        g_keepres ? "on" : "off (found no_keepres)", KEEPRES_MAX_SCANS);
     fflush(NULL);
     return g_keepres;
 }
@@ -999,9 +1013,16 @@ static void low_free(void *ptr)
                        ((up & 0xfff00000UL) >= 0x60000000UL);
         /* ★ keepres 必须**独立于诊断额度**，否则额度一用完就失效
          * （原来它嵌在 want_res||want_uaf 里，最多只能保留 10 个对象）。 */
-        int want_keep = kp && (g_keepres_n < 512u) &&
-                        ((up & 0xfff00000UL) >= 0x40000000UL);
+        int want_keep = kp && (g_keepres_n < 512u)
+                        && (g_keepres_scan < KEEPRES_MAX_SCANS)
+                        && ((up & 0xfff00000UL) >= 0x40000000UL);
         if (want_res || want_uaf || want_keep) {
+            if (want_keep && ++g_keepres_scan == KEEPRES_MAX_SCANS) {
+                /* 预算耗尽时打一行，让成本在日志里可见，而不必每次调用都计时。 */
+                fprintf(stderr, "[keepres] scan budget spent: %u table scans done; "
+                        "frees no longer probe the table\n", KEEPRES_MAX_SCANS);
+                fflush(NULL);
+            }
             int in_res = res_table_contains(up);
             if (in_res && want_res) {
                 g_res_free_n++;
