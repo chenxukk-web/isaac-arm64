@@ -368,6 +368,7 @@ static EGLSurface_t (*p_eglCreatePbufferSurface)(EGLDisplay_t, EGLConfig_t,
 static EGLSurface_t (*p_eglCreateWindowSurface)(EGLDisplay_t, EGLConfig_t,
                                                 void *, const EGLint_t *);
 static EGLBoolean_t (*p_eglSwapBuffers)(EGLDisplay_t, EGLSurface_t);
+static EGLBoolean_t (*p_eglSwapInterval)(EGLDisplay_t, EGLint_t);
 static EGLBoolean_t (*p_eglDestroySurface)(EGLDisplay_t, EGLSurface_t);
 static EGLBoolean_t (*p_eglMakeCurrent)(EGLDisplay_t, EGLSurface_t,
                                         EGLSurface_t, EGLContext_t);
@@ -486,6 +487,7 @@ int host_gl4es_init(int width, int height)
     p_eglCreatePbufferSurface= dlsym(g_egl_lib, "eglCreatePbufferSurface");
     p_eglCreateWindowSurface = dlsym(g_egl_lib, "eglCreateWindowSurface");
     p_eglSwapBuffers         = dlsym(g_egl_lib, "eglSwapBuffers");
+    p_eglSwapInterval        = dlsym(g_egl_lib, "eglSwapInterval");
     p_eglDestroySurface      = dlsym(g_egl_lib, "eglDestroySurface");
     p_eglMakeCurrent         = dlsym(g_egl_lib, "eglMakeCurrent");
     p_eglGetProcAddress      = dlsym(g_egl_lib, "eglGetProcAddress");
@@ -549,6 +551,29 @@ int host_gl4es_init(int width, int height)
 
     if (!p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx))
         return gl_fail("eglMakeCurrent");
+
+    /* 2026-11-29：EGL_SWAP_INTERVAL 之前从未设置过，于是默认值 1 生效，
+     * eglSwapBuffers 会等垂直同步。
+     *
+     * 这导致两个限速器叠加：guest 自己的限帧（Sleep 到 QueryPerformanceCounter
+     * 走满 1/60 秒）和 vsync。谁的截止时间更晚就由谁决定，而当 guest 刚好在
+     * 一次刷新之后才画完一帧时，下一次呈现就要多等整整一个周期。
+     * 设备实测：58.9 fps / 每帧 17.2 ms，目标是 16.667 ms。
+     *
+     * 把它设成 0，节拍就只由一个时钟决定 —— host_gl_audio.c 里的 fp_pace，
+     * 它按绝对截止时间睡到微秒级精度。ISAAC_SWAP_INTERVAL=1 可以恢复旧行为，
+     * 用于 A/B 对比。 */
+    {
+        const char *e = getenv("ISAAC_SWAP_INTERVAL");
+        int interval = e ? atoi(e) : 0;
+        if (p_eglSwapInterval && (interval == 1 || interval == 0)) {
+            EGLBoolean_t ok = p_eglSwapInterval(g_dpy, interval);
+            fprintf(stderr, "[egl] SwapInterval(%d) -> %s\n",
+                    interval, ok ? "ok" : "rejected");
+        } else {
+            fprintf(stderr, "[egl] SwapInterval 保持默认值 1（vsync 开）\n");
+        }
+    }
 
     /* 到这里 GLES 上下文已在。现在才允许 gl4es 去探测扩展。 */
     set_getprocaddress(gl4es_gles_proc);

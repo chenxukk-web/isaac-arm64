@@ -100,6 +100,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -544,6 +545,50 @@ static void fp_record(void)
     g_fp_prev_ns = now;
 }
 
+/* ==========================================================================
+ * 节拍器 —— 一个时钟，而不是两个
+ *
+ * 为什么需要它：EGL 的 swap interval 默认是 1，所以 eglSwapBuffers 自己也在
+ * 等垂直同步；而 guest 又独立地 Sleep 到 QueryPerformanceCounter 走满 1/60 秒。
+ * 两个独立的截止时间，谁晚算谁 —— 一帧渲染完刚好错过一次刷新，就白等一整个
+ * 周期。改动前设备实测：58.9 fps、每帧 17.2 ms，目标 16.667 ms。
+ *
+ * 把 ISAAC_SWAP_INTERVAL 设为 0 之后，host 成为唯一的限速方。它睡到**绝对
+ * 截止时间**（不是每帧相对延时），所以残余误差不会累积：某帧跑长了，下一帧
+ * 就睡得短一些。
+ *
+ * 只在帧提前完成时才睡。如果设备本身撑不住 60 fps，这里不增加任何东西；
+ * 落后超过 50 ms 就重新对齐，而不是去追一个还不起的债。 */
+#define FP_PERIOD_NS 16666667LL
+static int   g_pace_on = -1;
+static long long g_pace_next_ns;
+
+static void fp_pace(void)
+{
+    if (g_pace_on < 0) {
+        const char *e = getenv("ISAAC_PACE");
+        g_pace_on = (!e || atoi(e)) ? 1 : 0;
+    }
+    if (!g_pace_on) return;
+
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    long long now = (long long)ts.tv_sec * 1000000000LL + (long long)ts.tv_nsec;
+
+    if (!g_pace_next_ns) { g_pace_next_ns = now + FP_PERIOD_NS; return; }
+
+    g_pace_next_ns += FP_PERIOD_NS;
+    long long wait = g_pace_next_ns - now;
+    if (wait > 400000LL) {                       /* 大于 0.4 ms：把余下的睡掉 */
+        struct timespec req;
+        req.tv_sec  = wait / 1000000000LL;
+        req.tv_nsec = wait % 1000000000LL;
+        while (nanosleep(&req, &req) == -1 && errno == EINTR) { }
+    } else if (wait < -50000000LL) {             /* 落后 50 ms 以上：重新对齐，不追 */
+        g_pace_next_ns = now + FP_PERIOD_NS;
+    }
+}
+
 /* which：0=均值 1=最小 2=最大 3=p99 4=卡顿帧数 5=样本数。单位微秒。 */
 uint32_t host_frame_pacing(int which)
 {
@@ -969,6 +1014,7 @@ static void ga_SwapBuffers(CPU *__restrict c)
     {
         extern int host_gl4es_present_window(void) __attribute__((weak));
         if (host_gl4es_present_window && host_gl4es_present_window()) {
+            fp_pace();
             c->eax = 1u;
             R(c, 4u);
             return;

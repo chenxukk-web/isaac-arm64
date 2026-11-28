@@ -511,9 +511,30 @@ Three things this project does **not** claim, because they were never checked:
 
 1. **"It can be completed."** No recorded run reaches an ending.
 2. **"It behaves like the PC version."** No parity test exists.
-3. **"It works on other devices."** One device: Adreno 830 / Android 17.
+3. **"It works on other devices."** A second device was tried on 2026-11-29 and
+   did **not** finish starting: the guest window at `0x3C000000` was occupied by
+   ART, the launcher correctly fell back to the child process, the image loaded,
+   and the process died with SIGSEGV after 7 s. `DEVICE_NOTES.md` has the
+   measurements and `device-logs/2026-11-29/` the raw log.
 
 If you need any of those, the work is described above. It has not been done.
+
+### 7b. The two source trees are not identical outside host logic
+
+`source/` and `zh/source/` carry the same host-layer logic -- verified by
+comparing every line with comments and string literals stripped. The exception is
+`host_gl4es.c`, where the two trees grew **different diagnostic probes** that were
+never reconciled:
+
+| | `source/host_gl4es.c` | `zh/source/host_gl4es.c` |
+|---|---|---|
+| `host_settexel_probe` | records call site, names it later from a 6-entry table | matches the site inline and prints size + name immediately |
+| `[zerotex]` line | includes `from=` and `caller=` | includes `ret=` only |
+
+Both are diagnostics; neither affects rendering or the guest ABI. They were left
+alone deliberately: merging two divergent probe designs for a build that no longer
+runs to completion would add risk without adding information. Anyone comparing the
+two trees should expect this one file to differ.
 
 ### 7a. Reconcile with `PITFALLS.md` §10 before quoting it
 
