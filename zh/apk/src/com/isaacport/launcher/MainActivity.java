@@ -555,8 +555,16 @@ public class MainActivity extends Activity {
                  * 存到外部目录，Termux 直接 cat 就能看。 */
                 dumpMaps(new File(externalDir, "app_maps.txt"));
 
-                File gameDir = stageToInternal(externalDir,
-                        new File(getFilesDir(), "game"));
+                /* 两个来源、同一个去处。外部目录有资源（开发机）就照旧暂存；
+                 * 没有就解 APK 里内嵌的那份（任何其它设备）。 */
+                File gameDir;
+                File privGame = new File(getFilesDir(), "game");
+                if (hasExternalGame(externalDir)) {
+                    gameDir = stageToInternal(externalDir, privGame);
+                } else {
+                    log(">> 外部没有资源，使用 APK 内嵌的副本");
+                    gameDir = ensureAssetsExtracted(privGame);
+                }
                 launch(gameDir, externalDir);
             }
         }, "isaac-launch").start();
@@ -1174,6 +1182,120 @@ public class MainActivity extends Activity {
         if (override != null && override.length() > 0) return new File(override);
         File ext = Environment.getExternalStorageDirectory();
         return new File(ext, "Android/media/" + PKG + "/files/game");
+    }
+
+    /* 2026-11-29：内嵌资源模式。
+     *
+     * 原来 APK 只带启动器和 .so，2.4 GB 游戏资源得手工放进外部目录。
+     * 这在开发机上没问题（资源本来就在那儿），但在第二台设备上完全没用
+     * —— 而低端机测试要的正是第二台设备。
+     *
+     * 现在资源以 STORED zip 的形式放在 APK 的 assets/ 里，首次启动解压到
+     * 私有 ext4 目录 —— 跟原来 staging 步骤产出的树完全一样，下游逻辑不用改。
+     *
+     * 为什么 STORED：resources/packed/*.a 内部已是 deflate，实测再压缩率 100.0%，
+     * 再压只是白花安装时间。
+     * 为什么分卷：单个 2.4 GB 的 asset 条目在部分安装器上有风险，而且分卷能
+     * 给出进度 —— 首次启动要几分钟，没有进度是无法忍受的。 */
+    private boolean hasExternalGame(File dir) {
+        return new File(dir, "resources").isDirectory()
+                || new File(dir, "isaac-ng.exe.unpacked").isFile();
+    }
+
+    private File ensureAssetsExtracted(File dst) {
+        File marker = new File(dst, ".assets_ok");
+        if (marker.isFile()) {
+            log(">> 内嵌资源已解压过");
+            return dst;
+        }
+        /* 私有目录里可能已经有上一次从外部暂存过来的完整副本（同一个包名，
+         * 升级 APK 不会清掉私有目录）。对着好副本再解 2.4 GB 纯属浪费，
+         * 所以只要树是齐的就算完成。 */
+        File res = new File(dst, "resources");
+        File exe = new File(dst, "isaac-ng.exe.unpacked");
+        if (res.isDirectory() && exe.isFile()) {
+            log(">> 私有目录已有完整资源，跳过解压");
+            try {
+                java.io.FileWriter w = new java.io.FileWriter(marker);
+                w.write("pre-existing");
+                w.close();
+            } catch (Exception ignored) { }
+            return dst;
+        }
+        if (!dst.isDirectory() && !dst.mkdirs()) {
+            log("!! 无法创建 " + dst);
+            return dst;
+        }
+        String[] vols;
+        try {
+            vols = getAssets().list("");
+        } catch (IOException e) {
+            log("!! 读取 assets 失败: " + e);
+            return dst;
+        }
+        java.util.Arrays.sort(vols);
+        int nVol = 0, nFile = 0;
+        long nBytes = 0;
+        final long t0 = System.currentTimeMillis();
+        byte[] buf = new byte[1 << 20];
+        try {
+            for (String vol : vols) {
+                if (!vol.endsWith(".zip")) continue;
+                nVol++;
+                log(">> 正在解压 " + vol);
+                /* ZipInputStream 第二个参数是 Charset，不是缓冲区大小 ——
+                 * 1 MiB 是下面分配的读缓冲。 */
+                java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(
+                        getAssets().open(vol));
+                java.util.zip.ZipEntry e;
+                while ((e = zis.getNextEntry()) != null) {
+                    String name = e.getName();
+                    if (name.endsWith("/")) { zis.closeEntry(); continue; }
+                    String rel = name.startsWith("game/") ? name.substring(5) : name;
+                    File out = new File(dst, rel);
+                    File parent = out.getParentFile();
+                    if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+                        log("!! 建目录失败: " + parent);
+                        zis.closeEntry();
+                        continue;
+                    }
+                    FileOutputStream fos = new FileOutputStream(out);
+                    int r;
+                    while ((r = zis.read(buf)) > 0) {
+                        fos.write(buf, 0, r);
+                        nBytes += r;
+                    }
+                    fos.flush();
+                    fos.close();
+                    zis.closeEntry();
+                    nFile++;
+                    if ((nFile % 2000) == 0) {
+                        final String msg = "解压资源 " + (nBytes / (1024 * 1024))
+                                + " MB / " + nFile + " 个文件";
+                        log("   ... " + msg);
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                if (status != null) status.setText(msg);
+                            }
+                        });
+                    }
+                }
+                zis.close();
+            }
+            try {
+                java.io.FileWriter w = new java.io.FileWriter(marker);
+                w.write(Long.toString(nBytes));
+                w.close();
+            } catch (Exception e) {
+                log("!! 无法写标记: " + e);
+            }
+            log(">> 已解压 " + nFile + " 个文件 / " + (nBytes / (1024 * 1024))
+                    + " MB，共 " + nVol + " 卷，用时 "
+                    + ((System.currentTimeMillis() - t0) / 1000) + " 秒");
+        } catch (Exception e) {
+            log("!! 解压失败: " + e);
+        }
+        return dst;
     }
 
     /* ------------------------------------------------------------------

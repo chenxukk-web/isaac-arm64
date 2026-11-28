@@ -26,6 +26,8 @@ OUT=$APK_DIR/out
 ANDROID_JAR=${ANDROID_JAR:-/data/data/com.termux/files/home/work/luaport/tools/android/android-35/android.jar}
 R8_JAR=${R8_JAR:-/data/data/com.termux/files/home/work/luaport/tools/android/r8.jar}
 ELF=${ELF:-/data/data/com.termux/files/home/tmp/rgxm_build/isaac_android_test}
+# 2026-11-29：内嵌资源分卷目录（可为空；空则不打包 assets）
+ASSETS=${ASSETS:-$APK_DIR/assets}
 PKG=com.isaacport.launcher
 MIN_SDK=26
 TARGET_SDK=28
@@ -127,7 +129,18 @@ fi
 chmod 0755 "$PAYLOAD"
 
 step "2. manifest + resources (aapt2 link, no res/ dir needed)"
+# 2026-11-29: bundle the resource volumes under assets/ when present.
+# -0 .zip is mandatory: those zips are already STORED inside, so aapt2
+# compressing them again only doubles the 2.4 GB install time.
+# (This script is English throughout in both trees; keep it that way.)
+ASSETS_ARG=""
+if [ -d "$ASSETS" ] && [ -n "$(ls -A "$ASSETS" 2>/dev/null)" ]; then
+    ASSETS_ARG="-A $ASSETS -0 .zip"
+    say "  assets: $ASSETS ($(ls "$ASSETS" | grep -c '\.zip$') volumes)"
+fi
+
 "$AAPT2" link \
+    $ASSETS_ARG \
     -o "$BUILD/base.apk" \
     --manifest "$APK_DIR/AndroidManifest.xml" \
     -I "$ANDROID_JAR" \

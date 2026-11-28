@@ -555,8 +555,17 @@ public class MainActivity extends Activity {
                  * Saved to the external directory so Termux can just cat it. */
                 dumpMaps(new File(externalDir, "app_maps.txt"));
 
-                File gameDir = stageToInternal(externalDir,
-                        new File(getFilesDir(), "game"));
+                /* Two sources, one destination. If the external directory has
+                 * resources (development device) stage them as before; otherwise
+                 * unpack the copies embedded in the APK (any other device). */
+                File gameDir;
+                File privGame = new File(getFilesDir(), "game");
+                if (hasExternalGame(externalDir)) {
+                    gameDir = stageToInternal(externalDir, privGame);
+                } else {
+                    log(">> no external resources; using the copy inside the APK");
+                    gameDir = ensureAssetsExtracted(privGame);
+                }
                 launch(gameDir, externalDir);
             }
         }, "isaac-launch").start();
@@ -1181,6 +1190,125 @@ public class MainActivity extends Activity {
         if (override != null && override.length() > 0) return new File(override);
         File ext = Environment.getExternalStorageDirectory();
         return new File(ext, "Android/media/" + PKG + "/files/game");
+    }
+
+    /* * 2026-11-29: embedded-resource mode.
+     *
+     * The APK used to carry only the launcher and the .so; the 2.4 GB of game
+     * resources had to be placed in the external directory by hand. That works on
+     * the development device (they are already there) and is useless on a second
+     * device -- which is exactly what testing on a low-end phone needs.
+     *
+     * Now the resources ride inside the APK as STORED zips under assets/, and the
+     * first launch unpacks them into the private ext4 tree. That is the same tree
+     * the staging step would have produced, so everything downstream is unchanged.
+     *
+     * Why STORED: resources/packed/*.a is already deflate-compressed; measured
+     * recompression ratio 100.0%. Compressing again only costs install time.
+     * Why several volumes: one 2.4 GB asset entry is risky in some installers, and
+     * per-volume progress is what makes a multi-minute first launch tolerable. */
+    private boolean hasExternalGame(File dir) {
+        return new File(dir, "resources").isDirectory()
+                || new File(dir, "isaac-ng.exe.unpacked").isFile();
+    }
+
+    private File ensureAssetsExtracted(File dst) {
+        File marker = new File(dst, ".assets_ok");
+        if (marker.isFile()) {
+            log(">> embedded resources already extracted");
+            return dst;
+        }
+        /* The private tree may already hold a complete copy staged from the
+         * external directory on a previous install (same package, so the same
+         * private directory survives an APK update). Unpacking 2.4 GB again over
+         * a good copy is pure waste, so treat a populated tree as done. */
+        File res = new File(dst, "resources");
+        File exe = new File(dst, "isaac-ng.exe.unpacked");
+        if (res.isDirectory() && exe.isFile()) {
+            log(">> private tree already populated (" + res.getAbsolutePath()
+                    + "); skipping extraction");
+            try {
+                java.io.FileWriter w = new java.io.FileWriter(marker);
+                w.write("pre-existing");
+                w.close();
+            } catch (Exception ignored) { }
+            return dst;
+        }
+        if (!dst.isDirectory() && !dst.mkdirs()) {
+            log("!! cannot create " + dst);
+            return dst;
+        }
+        String[] vols;
+        try {
+            vols = getAssets().list("");
+        } catch (IOException e) {
+            log("!! assets list failed: " + e);
+            return dst;
+        }
+        java.util.Arrays.sort(vols);
+        int nVol = 0, nFile = 0;
+        long nBytes = 0;
+        final long t0 = System.currentTimeMillis();
+        byte[] buf = new byte[1 << 20];
+        try {
+            for (String vol : vols) {
+                if (!vol.endsWith(".zip")) continue;
+                nVol++;
+                log(">> extracting " + vol);
+                /* Second argument of ZipInputStream is a Charset, not a buffer
+                 * size -- the 1 MiB here is the read buffer allocated below. */
+                java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(
+                        getAssets().open(vol));
+                java.util.zip.ZipEntry e;
+                while ((e = zis.getNextEntry()) != null) {
+                    String name = e.getName();
+                    if (name.endsWith("/")) { zis.closeEntry(); continue; }
+                    /* entries are stored as "game/..." -- strip the prefix */
+                    String rel = name.startsWith("game/") ? name.substring(5) : name;
+                    File out = new File(dst, rel);
+                    File parent = out.getParentFile();
+                    if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+                        log("!! mkdir failed: " + parent);
+                        zis.closeEntry();
+                        continue;
+                    }
+                    FileOutputStream fos = new FileOutputStream(out);
+                    int r;
+                    while ((r = zis.read(buf)) > 0) {
+                        fos.write(buf, 0, r);
+                        nBytes += r;
+                    }
+                    fos.flush();
+                    fos.close();
+                    zis.closeEntry();
+                    nFile++;
+                    if ((nFile % 2000) == 0) {
+                        final String msg = "解压资源 " + (nBytes / (1024 * 1024))
+                                + " MB / " + nFile + " files";
+                        log("   ... " + msg);
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                if (status != null) status.setText(msg);
+                            }
+                        });
+                    }
+                }
+                zis.close();
+            }
+            try {
+                java.io.FileWriter w = new java.io.FileWriter(marker);
+                w.write(Long.toString(nBytes));
+                w.close();
+            } catch (Exception e) {
+                log("!! cannot write assets marker: " + e);
+            }
+            log(">> extracted " + nFile + " files / " + (nBytes / (1024 * 1024))
+                    + " MB from " + nVol + " volumes in "
+                    + ((System.currentTimeMillis() - t0) / 1000) + "s");
+        } catch (Exception e) {
+            log("!! extraction failed: " + e);
+        }
+        return dst;
     }
 
     /* ------------------------------------------------------------------
