@@ -31,7 +31,8 @@ fi
 # obj_pic/ directly shipped a library that failed to load the image and exited
 # with a nearly empty log. The checks below exist so that cannot recur silently.
 #
-#   1. exactly 8 exported symbols          — the JNI surface, nothing more
+#   1. exactly 9 exported symbols          — the JNI surface, nothing more
+#                                            (8 until v0.1.2 added framePacing)
 #   2. exactly 3 NEEDED entries            — libm, libdl, libc; no libc++
 #   3. no undefined host_* symbols         — those mean a missing object file
 #   4. PE path is relative                 — the app sandbox cannot read $HOME
@@ -169,13 +170,13 @@ nund=$(printf '%s' "$und" | grep -c . || true)
 pepath=$(strings "$OUT/libisaac.so" | grep -m1 -E 'isaac-ng\.exe')
 runpath=$(readelf -d "$OUT/libisaac.so" | grep -ci runpath || true)
 
-printf '  %-14s %s\n' "exports"  "$syms (want 8)"
+printf '  %-14s %s\n' "exports"  "$syms (want 9)"
 printf '  %-14s %s\n' "NEEDED"   "$need (want 3)"
 printf '  %-14s %s\n' "undef host_*" "$nund (want 0)"
 printf '  %-14s %s\n' "PE path"  "$pepath"
 printf '  %-14s %s\n' "RUNPATH"  "$runpath (want 0)"
 
-[ "$syms" = "8" ] || { echo "  FAIL: exported symbol count" >&2; fail=1; }
+[ "$syms" = "9" ] || { echo "  FAIL: exported symbol count" >&2; fail=1; }
 [ "$need" = "3" ] || { echo "  FAIL: NEEDED count" >&2; fail=1; }
 [ "$nund" = "0" ] || { echo "  FAIL: undefined host_* symbols:" >&2
                        printf '%s\n' "$und" | sed 's/^/    /' >&2; fail=1; }

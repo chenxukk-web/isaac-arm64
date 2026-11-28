@@ -983,6 +983,21 @@ int Java_com_isaacport_launcher_NativeBridge_frameCount(void *env, void *cls)
     return (int)host_gl_swap_count();
 }
 
+/* Frame pacing for the HUD. `which` picks one number instead of returning an
+ * array: this bridge calls the JNI function table by hand (see the GetStringUTFChars
+ * note above), and an array would need GetIntArrayElements + ReleaseIntArrayElements
+ * with a jintArray that no code here has ever produced. One int per call, five calls
+ * a second, is cheaper than getting that pair of calls wrong.
+ *
+ * which: 0=average 1=min 2=max 3=p99 4=stutters 5=samples. Microseconds. */
+__attribute__((visibility("default")))
+int Java_com_isaacport_launcher_NativeBridge_framePacing(void *env, void *cls, int which)
+{
+    extern uint32_t host_frame_pacing(int);
+    (void)env; (void)cls;
+    return (int)host_frame_pacing(which);
+}
+
         /* Change the buffer to the render size: SurfaceFlinger will scale it up to
          * the View. Note this step **must come before eglCreateWindowSurface**
          * (gl4es init runs inside main()), otherwise the buffer size is already

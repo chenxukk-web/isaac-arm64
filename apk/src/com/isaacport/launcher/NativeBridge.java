@@ -111,6 +111,13 @@ public final class NativeBridge {
     /** Frames rendered. The reliable signal that in-process startup succeeded. */
     public static native int frameCount();
 
+    /** Frame pacing, in microseconds. `which`: 0=average 1=min 2=max 3=p99
+     *  4=stutters (frames over 1.5x the median) 5=sample count.
+     *  Why not just FPS: two runs can both average 60 fps and still feel different,
+     *  because one spaces frames evenly and the other alternates fast and slow.
+     *  The interval says which. Returns 0 when fewer than two frames exist yet. */
+    public static native int framePacing(int which);
+
     /** Whether main has returned (= startup failed; the game main loop never returns). */
     public static native boolean hasExited();
 }

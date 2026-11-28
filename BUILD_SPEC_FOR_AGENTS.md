@@ -140,10 +140,11 @@ done
   -Wl,-soname,libisaac.so -Wl,--version-script=source/libisaac.map \
   -lm -ldl -lpthread \
   <gl4es>/build/lib/libGL.a
-# check: ~74 MB, exactly 8 exported symbols, NEEDED only libm/libdl/libc
+# check: ~74 MB, exactly 9 exported symbols, NEEDED only libm/libdl/libc
 
 # ---- 9. verify ----
-readelf -sW --dyn-syms libisaac.so | awk '$5=="GLOBAL" && $7!="UND"' | wc -l   # 8
+readelf -sW --dyn-syms libisaac.so | awk '$5=="GLOBAL" && $7!="UND"' | wc -l   # 9
+# (was 8 before v0.1.2 added the framePacing JNI entry point)
 readelf -d libisaac.so | grep -c NEEDED                                        # 3
 ```
 
@@ -152,7 +153,7 @@ At runtime the `[boot]` section must print `✓ image loaded base=0x3c000000`.
 **When stuck, suspect in this order**:
 1. `PE load failed` → step 3 was skipped, or the shift missed `host_*.c`
 2. Link reports `undefined symbol` → step 4/5 incomplete, or the `libGL.a` path is wrong
-3. Far more than 8 exported symbols → the version script is not taking effect
+3. Far more than 9 exported symbols → the version script is not taking effect
 4. Crash during startup → read the low-4GB occupancy printed by the `[probe]` section
 
 ---
@@ -389,7 +390,7 @@ flags   -shared -Wl,-soname,libisaac.so -Wl,--version-script=libisaac.map
         -lm -ldl -lpthread
 output  libisaac.so
 criteria ~74 MB
-         exactly 8 exported symbols, all of the form Java_com_isaacport_launcher_*
+         exactly 9 exported symbols, all of the form Java_com_isaacport_launcher_*
          readelf -d shows NEEDED only libm.so / libdl.so / libc.so (no libc++)
 ```
 

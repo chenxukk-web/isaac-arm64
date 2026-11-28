@@ -106,6 +106,12 @@ public final class NativeBridge {
     /** 已渲染帧数。判断「进程内启动成功」的可靠信号。 */
     public static native int frameCount();
 
+    /** 帧间隔，单位微秒。`which`：0=均值 1=最小 2=最大 3=p99
+     *  4=卡顿帧数（超过均值 1.5 倍的帧） 5=样本数。
+     *  为什么不只看 FPS：两次运行可以都平均 60 fps 却手感不同，因为一次帧间隔
+     *  均匀、另一次忽快忽慢。间隔才说得清是哪种。不足两帧时返回 0。 */
+    public static native int framePacing(int which);
+
     /** main 是否已经返回（= 启动失败，游戏主循环不返回）。 */
     public static native boolean hasExited();
 }

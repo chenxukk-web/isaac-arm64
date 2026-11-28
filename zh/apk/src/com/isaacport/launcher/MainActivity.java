@@ -2133,6 +2133,19 @@ public class MainActivity extends Activity {
 
                     try { frames = NativeBridge.frameCount(); } catch (Throwable ignored) { }
 
+                    /* 帧间隔。FPS 是平均间隔的倒数，所以「5 ms 和 28 ms 交替」跑出来的
+                     * 平均 60 fps，和「稳定 16.7 ms」一模一样。这两者手感不同，每帧推进
+                     * 一个 60 Hz tick 的游戏玩起来也不同。所以要显示间隔本身、它的范围、
+                     * p99，以及有多少帧跑超了。 */
+                    int fpAvg = -1, fpMin = -1, fpMax = -1, fpP99 = -1, fpSlow = -1;
+                    try {
+                        fpAvg  = NativeBridge.framePacing(0);
+                        fpMin  = NativeBridge.framePacing(1);
+                        fpMax  = NativeBridge.framePacing(2);
+                        fpP99  = NativeBridge.framePacing(3);
+                        fpSlow = NativeBridge.framePacing(4);
+                    } catch (Throwable ignored) { }
+
                     /* --- 算差分 --- */
                     double cpuPct = -1;
                     if (prevCpuTicks >= 0 && cpuTicks >= 0 && wall > prevWall) {
@@ -2150,8 +2163,15 @@ public class MainActivity extends Activity {
                     prevFrames = frames;
 
                     final String s = String.format(java.util.Locale.US,
-                            "FPS %s  CPU %s  内存 %s  线程 %s  帧 %s",
+                            "FPS %s  %s\nCPU %s  内存 %s  线程 %s  帧 %s",
                             fps < 0 ? "--" : String.format(java.util.Locale.US, "%.1f", fps),
+                            fpAvg <= 0 ? "帧间隔 --" : String.format(java.util.Locale.US,
+                                    "帧间隔 %d.%dms  %d.%d-%d.%d  p99 %d.%d  卡顿 %d",
+                                    fpAvg / 1000, (fpAvg % 1000) / 100,
+                                    fpMin / 1000, (fpMin % 1000) / 100,
+                                    fpMax / 1000, (fpMax % 1000) / 100,
+                                    fpP99 / 1000, (fpP99 % 1000) / 100,
+                                    fpSlow),
                             cpuPct < 0 ? "--" : String.format(java.util.Locale.US, "%.0f%%", cpuPct),
                             rssKb < 0 ? "--" : (rssKb / 1024) + "MB",
                             threads < 0 ? "--" : String.valueOf(threads),

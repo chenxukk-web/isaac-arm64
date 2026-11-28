@@ -855,6 +855,20 @@ int Java_com_isaacport_launcher_NativeBridge_frameCount(void *env, void *cls)
     return (int)host_gl_swap_count();
 }
 
+/* HUD 用的帧间隔。用 `which` 取一个数，而不是返回数组：这个桥接层是手动调
+ * JNI 函数表的（见上面 GetStringUTFChars 那段），取数组要配 GetIntArrayElements +
+ * ReleaseIntArrayElements，还得有一个这里从未产出过的 jintArray。一次一个 int、
+ * 每秒五次，比把那对调用写错便宜。
+ *
+ * which：0=均值 1=最小 2=最大 3=p99 4=卡顿帧数 5=样本数。单位微秒。 */
+__attribute__((visibility("default")))
+int Java_com_isaacport_launcher_NativeBridge_framePacing(void *env, void *cls, int which)
+{
+    extern uint32_t host_frame_pacing(int);
+    (void)env; (void)cls;
+    return (int)host_frame_pacing(which);
+}
+
 /* main() 返回过 = 启动失败（游戏主循环不返回）。
  * Java 据此立刻判定失败，不必等 30 秒。 */
 __attribute__((visibility("default")))

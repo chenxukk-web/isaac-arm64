@@ -327,7 +327,7 @@ lone surrogates, malformed bytes with recovery, `maxchars` truncation and buffer
 bounds, plus `*`, `*.*`, `*.xml`, `?`, multiple stars, case folding, exact match
 and CJK names. All pass. Both the English and the Chinese tree compile to a
 **byte-identical 55496-byte object**, and the linked `libisaac.so` still meets
-its contract (8 exported symbols, 3 NEEDED, no undefined `host_*`).
+its contract (9 exported symbols, 3 NEEDED, no undefined `host_*`).
 
 **What is still unverified.** No mod has been loaded on a device with these
 fixes. The converters and the matcher are proven in isolation; whether the game

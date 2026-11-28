@@ -133,10 +133,11 @@ done
   -Wl,-soname,libisaac.so -Wl,--version-script=source/libisaac.map \
   -lm -ldl -lpthread \
   <gl4es>/build/lib/libGL.a
-# 判据: 约 74 MB，导出符号恰好 8 个，NEEDED 只有 libm/libdl/libc
+# 判据: 约 74 MB，导出符号恰好 9 个，NEEDED 只有 libm/libdl/libc
 
 # ---- 9. 验证 ----
-readelf -sW --dyn-syms libisaac.so | awk '$5=="GLOBAL" && $7!="UND"' | wc -l   # 8
+readelf -sW --dyn-syms libisaac.so | awk '$5=="GLOBAL" && $7!="UND"' | wc -l   # 9
+#（v0.1.2 加了 framePacing 这个 JNI 入口，之前是 8 个）
 readelf -d libisaac.so | grep -c NEEDED                                        # 3
 ```
 
@@ -369,7 +370,7 @@ recompile with -fPIC
       -lm -ldl -lpthread
 输出  libisaac.so
 判据  约 74 MB
-      导出符号恰好 8 个，且全部形如 Java_com_isaacport_launcher_*
+      导出符号恰好 9 个，且全部形如 Java_com_isaacport_launcher_*
       readelf -d 里 NEEDED 只有 libm.so / libdl.so / libc.so（无 libc++）
 ```
 
@@ -381,7 +382,7 @@ recompile with -fPIC
 进 App 进程。另一种受支持的形态是**子进程构建**：同一份目标码按 PIE 可执行
 文件链接，命名为 `lib/arm64-v8a/libisaac.so`，让包管理器解压出来、Java 端
 `execve` 它。这种形态**没有**任何 `Java_com_*` 符号，且会导出上万个名字，
-因为它是一个程序、不是 JNI 库 —— 拿上面“恰好 8 个导出符号”去卡它是误判。
+因为它是一个程序、不是 JNI 库 —— 拿上面“恰好 9 个导出符号”去卡它是误判。
 区分方法：读 ELF 头，有 `PT_INTERP` 段就是可执行文件。`apk/build_apk.sh`
 第 1 步做的就是这个判断，并打印出它正在打包哪种形态。
 

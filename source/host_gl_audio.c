@@ -509,10 +509,97 @@ static uint32_t g_ga_swaps;
 
 unsigned host_gl_swap_count(void) { return g_ga_swaps; }
 
+/* ==========================================================================
+ * Frame pacing -- is the gap between frames even?
+ *
+ * Why FPS alone is not enough: two runs can both average 60 fps and feel
+ * completely different. One delivers a steady 16.7 ms every frame; the other
+ * alternates 5 ms and 28 ms inside the same second. The average is identical,
+ * the eye is not -- and a game whose logic advances one fixed 60 Hz tick per
+ * frame runs at visibly different speeds in the two cases.
+ *
+ * So measure the interval itself, not its reciprocal. One clock_gettime per
+ * SwapBuffers costs ~20 ns on arm64, which is 0.0001 of a 16.7 ms frame.
+ * ========================================================================== */
+#define FP_N 180                 /* 3 s of history at 60 fps */
+static uint32_t g_fp_us[FP_N];   /* per-frame interval, microseconds */
+static unsigned g_fp_n;          /* intervals stored so far (ring position = n % FP_N) */
+static long long g_fp_prev_ns;
+
+static void fp_record(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    long long now = (long long)ts.tv_sec * 1000000000LL + (long long)ts.tv_nsec;
+
+    if (g_fp_prev_ns) {
+        long long d = now - g_fp_prev_ns;
+        /* Drop gaps that cannot be a real frame: the first swap after startup,
+         * a debugger stop, the app being backgrounded. Under 1 ms is a duplicate
+         * swap in one tick; over 1 s is a pause, not a slow frame. Including
+         * either would make the max/p99 numbers meaningless. */
+        if (d > 1000000LL && d < 1000000000LL) {
+            g_fp_us[g_fp_n % FP_N] = (uint32_t)(d / 1000LL);
+            g_fp_n++;
+        }
+    }
+    g_fp_prev_ns = now;
+}
+
+/* which: 0=average 1=min 2=max 3=p99 4=stutters 5=sample count. Microseconds. */
+uint32_t host_frame_pacing(int which)
+{
+    unsigned n = g_fp_n < FP_N ? g_fp_n : FP_N;
+    if (n < 2u) return 0u;
+
+    /* Copy then insertion-sort. 180 elements, once per second from the HUD
+     * thread: a few microseconds, and it keeps this file free of a qsort
+     * dependency. */
+    uint32_t v[FP_N];
+    for (unsigned i = 0; i < n; i++) v[i] = g_fp_us[i];
+    for (unsigned i = 1; i < n; i++) {
+        uint32_t k = v[i];
+        unsigned j = i;
+        while (j > 0u && v[j - 1] > k) { v[j] = v[j - 1]; j--; }
+        v[j] = k;
+    }
+
+    uint64_t sum = 0;
+    for (unsigned i = 0; i < n; i++) sum += v[i];
+    uint32_t avg = (uint32_t)(sum / n);
+    unsigned ip99 = (unsigned)(((uint64_t)n * 99u) / 100u);
+    if (ip99 >= n) ip99 = n - 1u;
+    uint32_t p99 = v[ip99];
+
+    switch (which) {
+    case 0: return avg;
+    case 1: return v[0];              /* fastest frame in the window */
+    case 2: return v[n - 1u];         /* slowest frame in the window */
+    case 3: return p99;
+    case 4: {                         /* stutters: intervals > 1.5x the mean.
+                                       * Measured against the mean, not the median.
+                                       * A median basis fails on exactly the case this
+                                       * exists to catch: half the frames at 5 ms and
+                                       * half at 28 ms puts the median on the slow
+                                       * cluster, the threshold lands above every
+                                       * frame, and the report is zero stutters for
+                                       * the jitteriest pacing possible. The mean sits
+                                       * between the clusters and catches it. */
+        uint32_t lim = avg + avg / 2u;
+        uint32_t c = 0;
+        for (unsigned i = 0; i < n; i++) if (v[i] > lim) c++;
+        return c;
+    }
+    case 5: return n;
+    default: return 0u;
+    }
+}
+
 static void ga_SwapBuffers(CPU *__restrict c)
 {
     (void)A(c, 0);
     ++g_ga_swaps;
+    fp_record();
     /* ★ 2026-11-06: time from boot to the first frame -- the "black screen wait" the user perceives. */
     if (g_ga_swaps == 1u) {
         extern void host_boot_mark(const char *) __attribute__((weak));

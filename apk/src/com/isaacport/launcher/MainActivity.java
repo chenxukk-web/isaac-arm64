@@ -2133,6 +2133,20 @@ public class MainActivity extends Activity {
 
                     try { frames = NativeBridge.frameCount(); } catch (Throwable ignored) { }
 
+                    /* Frame pacing. FPS is the reciprocal of the mean interval, so a
+                     * run that alternates 5 ms and 28 ms reports the same 60 fps as one
+                     * that holds 16.7 ms steadily. Those two do not feel alike, and a game
+                     * advancing one 60 Hz tick per frame does not play alike either. Show
+                     * the interval, its spread, p99, and how many frames ran long. */
+                    int fpAvg = -1, fpMin = -1, fpMax = -1, fpP99 = -1, fpSlow = -1;
+                    try {
+                        fpAvg  = NativeBridge.framePacing(0);
+                        fpMin  = NativeBridge.framePacing(1);
+                        fpMax  = NativeBridge.framePacing(2);
+                        fpP99  = NativeBridge.framePacing(3);
+                        fpSlow = NativeBridge.framePacing(4);
+                    } catch (Throwable ignored) { }
+
                     /* --- compute differences --- */
                     double cpuPct = -1;
                     if (prevCpuTicks >= 0 && cpuTicks >= 0 && wall > prevWall) {
@@ -2150,8 +2164,15 @@ public class MainActivity extends Activity {
                     prevFrames = frames;
 
                     final String s = String.format(java.util.Locale.US,
-                            "FPS %s  CPU %s  mem %s  threads %s  frames %s",
+                            "FPS %s  %s\nCPU %s  mem %s  threads %s  frames %s",
                             fps < 0 ? "--" : String.format(java.util.Locale.US, "%.1f", fps),
+                            fpAvg <= 0 ? "frame --" : String.format(java.util.Locale.US,
+                                    "frame %d.%dms  %d.%d-%d.%d  p99 %d.%d  slow %d",
+                                    fpAvg / 1000, (fpAvg % 1000) / 100,
+                                    fpMin / 1000, (fpMin % 1000) / 100,
+                                    fpMax / 1000, (fpMax % 1000) / 100,
+                                    fpP99 / 1000, (fpP99 % 1000) / 100,
+                                    fpSlow),
                             cpuPct < 0 ? "--" : String.format(java.util.Locale.US, "%.0f%%", cpuPct),
                             rssKb < 0 ? "--" : (rssKb / 1024) + "MB",
                             threads < 0 ? "--" : String.valueOf(threads),

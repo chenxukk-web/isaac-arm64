@@ -55,7 +55,7 @@ burden.
 ## Before you publish a build
 
 1. Verify the artifact against the criteria in `BUILD_SPEC_FOR_AGENTS.md`:
-   the `S7 Link` stage for **exactly 8 exported symbols** and **NEEDED without
+   the `S7 Link` stage for **exactly 9 exported symbols** and **NEEDED without
    libc++**, and section 3 for **`base=0x3c000000`** at runtime.
 2. Confirm the archive contains no file matching the excluded list above.
    `gen/` and any `.a` / `.exe` / `.so` / `.apk` should be absent.

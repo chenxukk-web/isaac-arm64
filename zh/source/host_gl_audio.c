@@ -509,10 +509,91 @@ static uint32_t g_ga_swaps;
 
 unsigned host_gl_swap_count(void) { return g_ga_swaps; }
 
+/* ==========================================================================
+ * 帧间隔 —— 帧与帧之间的空隙是否均匀？
+ *
+ * 为什么光看 FPS 不够：两次运行可以都是平均 60 fps，手感却完全不同。
+ * 一次每帧稳定 16.7 ms；另一次在同一秒里 5 ms 和 28 ms 交替。平均值一模一样，
+ * 眼睛看到的不是 —— 而每帧推进一个固定 60 Hz tick 的游戏，在这两种情况下
+ * 跑出来的速度确实不同。
+ *
+ * 所以量的是间隔本身，不是它的倒数。每次 SwapBuffers 调一次 clock_gettime，
+ * 在 arm64 上约 20 ns，是 16.7 ms 一帧的万分之一。
+ * ========================================================================== */
+#define FP_N 180                 /* 60 fps 下约 3 秒的历史 */
+static uint32_t g_fp_us[FP_N];   /* 每帧间隔，微秒 */
+static unsigned g_fp_n;          /* 已记录的间隔数（环形位置 = n % FP_N） */
+static long long g_fp_prev_ns;
+
+static void fp_record(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    long long now = (long long)ts.tv_sec * 1000000000LL + (long long)ts.tv_nsec;
+
+    if (g_fp_prev_ns) {
+        long long d = now - g_fp_prev_ns;
+        /* 丢掉不可能是真帧的间隔：启动后的第一次 swap、调试器暂停、应用被切到后台。
+         * 小于 1 ms 是同一个 tick 里重复 swap；大于 1 s 是暂停，不是慢帧。
+         * 两种都收进来会让 max/p99 失去意义。 */
+        if (d > 1000000LL && d < 1000000000LL) {
+            g_fp_us[g_fp_n % FP_N] = (uint32_t)(d / 1000LL);
+            g_fp_n++;
+        }
+    }
+    g_fp_prev_ns = now;
+}
+
+/* which：0=均值 1=最小 2=最大 3=p99 4=卡顿帧数 5=样本数。单位微秒。 */
+uint32_t host_frame_pacing(int which)
+{
+    unsigned n = g_fp_n < FP_N ? g_fp_n : FP_N;
+    if (n < 2u) return 0u;
+
+    /* 先复制再插入排序。180 个元素、每秒一次、在 HUD 线程上：几微秒的事，
+     * 而且不用把 qsort 的依赖引进来。 */
+    uint32_t v[FP_N];
+    for (unsigned i = 0; i < n; i++) v[i] = g_fp_us[i];
+    for (unsigned i = 1; i < n; i++) {
+        uint32_t k = v[i];
+        unsigned j = i;
+        while (j > 0u && v[j - 1] > k) { v[j] = v[j - 1]; j--; }
+        v[j] = k;
+    }
+
+    uint64_t sum = 0;
+    for (unsigned i = 0; i < n; i++) sum += v[i];
+    uint32_t avg = (uint32_t)(sum / n);
+    unsigned ip99 = (unsigned)(((uint64_t)n * 99u) / 100u);
+    if (ip99 >= n) ip99 = n - 1u;
+    uint32_t p99 = v[ip99];
+
+    switch (which) {
+    case 0: return avg;
+    case 1: return v[0];              /* 窗口内最快的一帧 */
+    case 2: return v[n - 1u];         /* 窗口内最慢的一帧 */
+    case 3: return p99;
+    case 4: {                         /* 卡顿：间隔超过均值的 1.5 倍。
+                                       * 用均值而不是中位数做基准。中位数恰好在这个
+                                       * 功能要抓的场景上失效：一半 5 ms 一半 28 ms 时，
+                                       * 中位数落在慢的那一簇上，阈值抬到所有帧之上，
+                                       * 于是最抖的节奏反而报 0 次卡顿。均值落在两簇
+                                       * 中间，能抓到。 */
+        uint32_t lim = avg + avg / 2u;
+        uint32_t c = 0;
+        for (unsigned i = 0; i < n; i++) if (v[i] > lim) c++;
+        return c;
+    }
+    case 5: return n;
+    default: return 0u;
+    }
+}
+
 static void ga_SwapBuffers(CPU *__restrict c)
 {
     (void)A(c, 0);
     ++g_ga_swaps;
+    fp_record();
     /* ★ 2026-11-06：启动到第一帧的耗时 —— 用户能感知的"黑屏等待"。 */
     if (g_ga_swaps == 1u) {
         extern void host_boot_mark(const char *) __attribute__((weak));
