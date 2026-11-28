@@ -356,6 +356,11 @@ Why a spec and not a script: the original build ran on Termux/arm64. On x86 you
 cross-compile, and paths, toolchain, and sysroot all differ. The spec lets an AI
 generate a build system that fits your machine.
 
+If you get it building and intend to share the result, read
+[`DISTRIBUTION.md`](DISTRIBUTION.md) §"If a third party builds this" first: a
+build contains the game in one form or another, and the GPL here covers only the
+code this project wrote.
+
 ### ⚠ `runtime_patched/` is mandatory
 
 The `gen/*.c` files compile with `-I` pointing at upstream repentogxm's

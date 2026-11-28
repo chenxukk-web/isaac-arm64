@@ -61,6 +61,36 @@ burden.
    `gen/` and any `.a` / `.exe` / `.so` / `.apk` should be absent.
 3. Attach the SHA-256 of what you publish.
 
+## If a third party builds this
+
+Anyone may build from this source. If you do, four things apply -- three from the
+licences, one a request:
+
+**Your build is yours.** It is not an official artifact and this project does not
+endorse it. Do not call it "the official build" or imply the maintainer reviewed
+it.
+
+**Your build contains the game, in one form or another.** The `.so` is translated
+game code — a derivative of Nicalis's executable. An APK built with
+`tools/pack_assets.py` additionally embeds the resource archives themselves
+(`resources/packed/*.a`, `isaac-ng.exe.unpacked`). Neither is redistributable:
+the translated code derives from a copyrighted binary, and the resources are
+copies of copyrighted files. That this repository is GPL-2.0 changes nothing
+about either, because this project does not own them and cannot license them.
+
+**The GPL covers only the parts this project wrote.** If you distribute a binary,
+GPL-2.0 obliges you to supply the corresponding source for the host layer, the
+tools and the patched runtime files. It grants no rights over the translated game
+code or the assets.
+
+**If your build succeeds, we would like the details.** No third party has
+independently reproduced a build; every result recorded here comes from one
+development device (see `LIMITATIONS.md` §8e, which also records why the last
+pass could not install an APK). A report giving the toolchain versions, which
+steps differed from `BUILD_SPEC_FOR_AGENTS.md`, and the resulting export count
+and the `[boot] image loaded base=` line would replace "measured once, on one
+machine" with something stronger. Open an issue with that information.
+
 ## Provenance of the code in this archive
 
 - Host layer (`host_*.c`, `jni_bridge.c`, `libisaac.map`,

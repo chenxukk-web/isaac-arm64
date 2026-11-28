@@ -290,6 +290,10 @@ VBO 缓存。
 为什么给规格而不是脚本：原始构建在 Termux/arm64 上完成，你在 x86 上要
 交叉编译，路径、工具链、sysroot 全不同。规格让 AI 生成适配你机器的构建系统。
 
+如果你的构建跑通了、并且打算把结果分享出去，先读
+[`DISTRIBUTION.md`](DISTRIBUTION.md) 的「第三方构建」一节：构建产物里含游戏本身
+（形式不同而已），而这里的 GPL 只覆盖本项目自己写的那部分代码。
+
 ### ⚠ `runtime_patched/` 必须用
 
 本项目的 `gen/*.c` 编译时 `-I` 上游 repentogxm 的 `recomp/runtime`，
