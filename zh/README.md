@@ -7,9 +7,9 @@
 **现状：能启动、能玩、能打——但有两个看得见的缺陷。** 142 个采样中位帧率
 56.9 fps；HUD 字体图集上传失败，密集房间会掉帧。两个根因都写在下面。
 
-**发布：** [v0.1.1-alpha](https://github.com/chenxukk-web/isaac-arm64/releases/tag/v0.1.1-alpha)
-——仅有源码，预发布。GitHub 侧栏对预发布只显示 `1 tag` 并链到 `/tags`
-而不是 `/releases`，所以要看发布说明请走这个链接。
+**发布：** [v0.1.2-alpha](https://github.com/chenxukk-web/isaac-arm64/releases/tag/v0.1.2-alpha)
+——仅有源码，预发布。这里每个发布都是预发布，所以 GitHub 侧栏会把它们列在
+Releases 下、不带「Latest」标记；上面的链接直达发布说明。
 
 > **用 `v0.1.0` 构建出的 `.so` 无法启动**——它的 `host_main.c` 里是 app 沙箱
 > 读不到的 Termux 绝对路径。已在 `v0.1.1-alpha` 修好；用那个 tag，不要用 `v0.1.0`。

@@ -9,9 +9,10 @@ a native `.so`.
 56.9 fps median over 142 samples; the HUD font atlas fails to upload, and dense
 rooms drop frames. Both root causes are documented below.
 
-**Release:** [v0.1.1-alpha](https://github.com/chenxukk-web/isaac-arm64/releases/tag/v0.1.1-alpha)
-— source only, pre-release. GitHub's sidebar shows `1 tag` for a pre-release and
-links to `/tags`, not `/releases`, so use this link to reach the release notes.
+**Release:** [v0.1.2-alpha](https://github.com/chenxukk-web/isaac-arm64/releases/tag/v0.1.2-alpha)
+— source only, pre-release. Every release here is a pre-release by design, so the
+GitHub sidebar lists them under Releases without a "Latest" marker; the link above
+goes straight to the notes.
 
 > **Building from `v0.1.0` produced a `.so` that could not start** — its
 > `host_main.c` held an absolute Termux path the app sandbox cannot read. Fixed
