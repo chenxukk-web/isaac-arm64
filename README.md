@@ -172,6 +172,11 @@ keeps this release honest:
 - **No mod has ever been loaded.** Every recorded run had an empty `mods/`
   directory. Three host-layer defects (non-ASCII names, 8 concurrent directory
   handles, wildcards beyond `*.ext`) would break many mods at once.
+- **A second device cannot finish starting.** `DEVICE_NOTES.md` records the
+  measurements: on a device whose ART owns `0x12c00000..0x42c00000`, the guest
+  window at `0x3C000000` is taken, the launcher correctly falls back to the child
+  process, the image loads — and the process then dies with SIGSEGV after 7 s.
+  The faulting address went to a private log and is unknown.
 
 Every claim in that file is labelled **measured** or **unverified**, and each one
 carries the command to check it yourself. Read the unverified rows as work items,

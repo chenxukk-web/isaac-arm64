@@ -1,0 +1,618 @@
+>> app.log started
+>> maps saved: /storage/emulated/0/Android/media/com.isaacport.launcher/files/game/app_maps.txt
+>> no external resources; using the copy inside the APK
+>> 找到 5 个资源分卷，可用空间 58898 MB
+>> extracting game_00.zip (1/5)
+   ... 解压资源 18 MB / 200 个文件（第 1/5 卷，0 秒）
+>> SurfaceView fitted to 16:9: 1920x1080 (container 2235x1080)
+   ... 解压资源 23 MB / 400 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 27 MB / 600 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 33 MB / 800 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 37 MB / 1000 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 45 MB / 1200 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 60 MB / 1400 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 65 MB / 1600 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 73 MB / 1800 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 78 MB / 2000 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 82 MB / 2200 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 84 MB / 2400 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 86 MB / 2600 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 88 MB / 2800 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 89 MB / 3000 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 90 MB / 3200 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 91 MB / 3400 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 91 MB / 3600 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 92 MB / 3800 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 94 MB / 4000 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 95 MB / 4200 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 95 MB / 4400 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 96 MB / 4600 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 96 MB / 4800 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 97 MB / 5000 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 97 MB / 5200 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 98 MB / 5400 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 98 MB / 5600 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 99 MB / 5800 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 171 MB / 6000 个文件（第 1/5 卷，0 秒）
+   ... 解压资源 173 MB / 6200 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 173 MB / 6400 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 177 MB / 6600 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 179 MB / 6800 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 180 MB / 7000 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 180 MB / 7200 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 180 MB / 7400 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 182 MB / 7600 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 184 MB / 7800 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 185 MB / 8000 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 186 MB / 8200 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 187 MB / 8400 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 188 MB / 8600 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 192 MB / 8800 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 211 MB / 9000 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 213 MB / 9200 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 217 MB / 9400 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 221 MB / 9600 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 223 MB / 9800 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 224 MB / 10000 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 226 MB / 10200 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 230 MB / 10400 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 445 MB / 10600 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 450 MB / 10800 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 455 MB / 11000 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 460 MB / 11200 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 467 MB / 11400 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 475 MB / 11600 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 480 MB / 11800 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 482 MB / 12000 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 484 MB / 12200 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 486 MB / 12400 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 487 MB / 12600 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 488 MB / 12800 个文件（第 1/5 卷，1 秒）
+   ... 解压资源 489 MB / 13000 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 490 MB / 13200 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 491 MB / 13400 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 491 MB / 13600 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 492 MB / 13800 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 492 MB / 14000 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 493 MB / 14200 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 493 MB / 14400 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 494 MB / 14600 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 548 MB / 14800 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 549 MB / 15000 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 552 MB / 15200 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 552 MB / 15400 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 553 MB / 15600 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 554 MB / 15800 个文件（第 1/5 卷，2 秒）
+   ... 解压资源 556 MB / 16000 个文件（第 1/5 卷，3 秒）
+   ... 解压资源 557 MB / 16200 个文件（第 1/5 卷，3 秒）
+   ... 解压资源 558 MB / 16400 个文件（第 1/5 卷，3 秒）
+   ... 解压资源 562 MB / 16600 个文件（第 1/5 卷，3 秒）
+   ... 解压资源 565 MB / 16800 个文件（第 1/5 卷，3 秒）
+   ... 解压资源 569 MB / 17000 个文件（第 1/5 卷，3 秒）
+   ... 解压资源 571 MB / 17200 个文件（第 1/5 卷，3 秒）
+   ... 解压资源 572 MB / 17400 个文件（第 1/5 卷，3 秒）
+   ... 解压资源 576 MB / 17600 个文件（第 1/5 卷，4 秒）
+>> extracting game_01.zip (2/5)
+>> extracting game_02.zip (3/5)
+   ... 解压资源 1519 MB / 17661 个文件（第 3/5 卷，6 秒）
+   ... 解压资源 1698 MB / 17800 个文件（第 3/5 卷，7 秒）
+   ... 解压资源 1713 MB / 18000 个文件（第 3/5 卷，7 秒）
+>> extracting game_03.zip (4/5)
+   ... 解压资源 1754 MB / 18200 个文件（第 4/5 卷，7 秒）
+   ... 解压资源 1771 MB / 18400 个文件（第 4/5 卷，7 秒）
+   ... 解压资源 1775 MB / 18600 个文件（第 4/5 卷，7 秒）
+   ... 解压资源 1781 MB / 18800 个文件（第 4/5 卷，8 秒）
+   ... 解压资源 1796 MB / 19000 个文件（第 4/5 卷，8 秒）
+   ... 解压资源 1800 MB / 19200 个文件（第 4/5 卷，8 秒）
+   ... 解压资源 1802 MB / 19400 个文件（第 4/5 卷，8 秒）
+   ... 解压资源 1803 MB / 19600 个文件（第 4/5 卷，8 秒）
+   ... 解压资源 1804 MB / 19800 个文件（第 4/5 卷，8 秒）
+   ... 解压资源 1804 MB / 20000 个文件（第 4/5 卷，8 秒）
+   ... 解压资源 1824 MB / 20200 个文件（第 4/5 卷，9 秒）
+   ... 解压资源 1826 MB / 20400 个文件（第 4/5 卷，9 秒）
+   ... 解压资源 1827 MB / 20600 个文件（第 4/5 卷，9 秒）
+   ... 解压资源 1828 MB / 20800 个文件（第 4/5 卷，9 秒）
+   ... 解压资源 1829 MB / 21000 个文件（第 4/5 卷，9 秒）
+   ... 解压资源 1832 MB / 21200 个文件（第 4/5 卷，9 秒）
+   ... 解压资源 1850 MB / 21400 个文件（第 4/5 卷，9 秒）
+   ... 解压资源 1853 MB / 21600 个文件（第 4/5 卷，9 秒）
+   ... 解压资源 1886 MB / 21800 个文件（第 4/5 卷，9 秒）
+   ... 解压资源 2019 MB / 22000 个文件（第 4/5 卷，9 秒）
+   ... 解压资源 2075 MB / 22200 个文件（第 4/5 卷，9 秒）
+   ... 解压资源 2150 MB / 22400 个文件（第 4/5 卷，10 秒）
+   ... 解压资源 2188 MB / 22600 个文件（第 4/5 卷，10 秒）
+   ... 解压资源 2213 MB / 22800 个文件（第 4/5 卷，10 秒）
+   ... 解压资源 2235 MB / 23000 个文件（第 4/5 卷，10 秒）
+   ... 解压资源 2310 MB / 23200 个文件（第 4/5 卷，10 秒）
+>> extracting game_04.zip (5/5)
+   ... 解压资源 2360 MB / 23400 个文件（第 5/5 卷，10 秒）
+   ... 解压资源 2397 MB / 23600 个文件（第 5/5 卷，10 秒）
+>> extracted 23790 files / 2433 MB from 5 volumes in 10s
+>> guest window 0x3C000000 is occupied by 12c00000-42c00000
+>> mode: child process (the guest base is taken in this process)
+>> extracting child-process binary (70 MB)
+>> child-process binary ready: /data/user/0/com.isaacport.launcher/files/bin/isaac
+>> cwd   = /data/user/0/com.isaacport.launcher/files/game (exists=true)
+>> pe    = /data/user/0/com.isaacport.launcher/files/game/isaac-ng.exe.unpacked (exists=true)
+>> TIME_SCALE=1 (normal speed)
+>> started, streaming output
+>> child log file: /data/user/0/com.isaacport.launcher/files/run-20261129-065113.log
+>> shared log: /storage/emulated/0/Android/media/com.isaacport.launcher/files/game/run.log
+[boot] T+     0.0 ms  main entered
+[input] ✓ listening on 127.0.0.1:7137
+=== The Binding of Isaac: Repentance - Android arm64 (repentogxm) ===
+base(&main)=0x5ccf5e4000
+layer entries implemented: 370 (with overlap, 366 of 413 imports covered)
+  KERNEL32 76  CRT 85  Lua 67  USER32 59  GL 11  Audio 24
+  Steam 11  stdio 4  file 9  time 8  sys 16
+
+[boot] PE path = ./isaac-ng.exe.unpacked
+guest: static TLS index 0, 17 bytes, 1 callback(s)
+guest: image 00400000 -> 3c000000, 154959 relocations applied, 413 IAT slots tagged
+[boot] image loaded base=0x3c000000
+[boot] T+   144.4 ms  PE image loaded
+[gl4es] pbuffer set to 960x540 per options.ini
+>> input bridge connected (waited 13 s, connection 1)
+[input] connection established (1 now, 1 total)
+>> pad G 0 0 0 0 0 0 0
+[input] pad state btn=0000 L=0,0 R=0,0 LT=0 RT=0 (1 total)
+[gl4es] EGL 1.4
+Initialising gl4es
+v1.1.7 built on Nov  2 2026 06:56:11
+Using GLES 2.0 backend
+Hardware test on current Context...
+[gl4es] gles_proc("glGetString") -> 0x7caedbc03c
+[gl4es] gles_proc("glGetIntegerv") -> 0x7caedbc0f4
+[gl4es] gles_proc("glGetError") -> 0x7caedb75ac
+Hardware Full NPOT detected and used
+Extension GL_EXT_blend_minmax  detected and used
+FBO are in core, and so used
+PointSprite are in core, and so used
+CubeMap are in core, and so used
+BlendColor is in core, and so used
+Blend Subtract is in core, and so used
+Blend Function and Equation Separation is in core, and so used
+Texture Mirrored Repeat is in core, and so used
+Extension GL_OES_mapbuffer  detected
+Extension GL_OES_element_index_uint  detected and used
+Extension GL_OES_packed_depth_stencil  detected and used
+Extension GL_OES_depth24  detected and used
+Extension GL_OES_rgb8_rgba8  detected and used
+Extension GL_EXT_texture_format_BGRA8888  detected and used
+Extension GL_OES_depth_texture  detected and used
+Extension GL_OES_texture_stencil8  detected and used
+Extension GL_EXT_texture_rg  detected and used
+Extension GL_EXT_color_buffer_float  detected and used
+Extension GL_EXT_color_buffer_half_float  detected and used
+[gl4es] gles_proc("glGetShaderPrecisionFormat") -> 0x7caedb7658
+high precision float in fragment shader available and used
+Max vertex attrib: 32
+Extension GL_OES_standard_derivatives  detected and used
+Extension GL_ARM_shader_framebuffer_fetch detected and used
+Extension GL_OES_get_program_binary  detected and used
+Number of supported Program Binary Format: 1
+Max texture size: 16383
+[gl4es] gles_proc("glGetFloatv") -> 0x7caedbc0c4
+[gl4es] gles_proc("glGetIntegerv") -> 0x7caedbc0f4
+[gl4es] gles_proc("glGetError") -> 0x7caedb75ac
+Max line width: 4095
+Depth bits: 24
+Max Varying Vector: 31
+Texture Units: 16/16 (hardware: 16), Max lights: 8, Max planes: 6
+Extension GL_EXT_texture_filter_anisotropic  detected and used
+Max Anisotropic filtering: 16
+Max Color Attachments: 1 / Draw buffers: 1
+Hardware vendor is ARM
+[gl4es] gles_proc("glCreateShader") -> 0x7caedb728c
+[gl4es] gles_proc("glShaderSource") -> 0x7caedb7918
+[gl4es] gles_proc("glCompileShader") -> 0x7caedb71f8
+[gl4es] gles_proc("glGetShaderiv") -> 0x7caedb7628
+[gl4es] gles_proc("glDeleteShader") -> 0x7caedb7320
+[gl4es] gles_proc("glGetError") -> 0x7caedb75ac
+[gl4es] gles_proc("glGetIntegerv") -> 0x7caedbc0f4
+Targeting OpenGL 2.1
+Not trying to batch small subsequent glDrawXXXX
+Trying to use VBO
+glXMakeCurrent FBO workaround enabled
+FBO workaround for using binded texture enabled
+Force texture for Attachment color0 on FBO
+Hack to trigger a SwapBuffers when a Full Framebuffer Blit on default FBO is done
+Current folder is:/data/user/0/com.isaacport.launcher/files/game
+[gl4es] ✓ GL_VERSION  = 2.1 gl4es wrapper 1.1.7
+[gl4es] ✓ GL_RENDERER = GL4ES using Mali-G76
+[gl4es] ✓ 后端就绪 960x540 (pbuffer + 推流)
+guest: build gen:a43eedc59e7fe0714d386188b96143a64ac725d7132c98add88a0b900a79872b link:unstamped opt:unknown
+IAT slot 0x3c606258 content = 0x3c606258  (tagged ✓)
+✓ stack esp=0x403ff000
+[boot] T+   473.7 ms  GL/host init complete; entering the entry point
+
+executing entry point 0x3c5eb83e ...
+
+[guest] TIB allocated @ 0x32100000  tls=0x32100100 tlsblk=0x32200000
+[guest] fs_base #1 -> 0x32100000 (stack 0x40001000..0x403ff000)
+[guest] fs_base #2 -> 0x32100000 (stack 0x40001000..0x403ff000)
+[guest] fs_base #3 -> 0x32100000 (stack 0x40001000..0x403ff000)
+[host] GetProcAddress(SleepConditionVariableCS) -> dynamic token
+[host] GetProcAddress(WakeAllConditionVariable) -> dynamic token
+[host] LoadLibraryA("kernelbase.dll") -> handle
+[host] GetProcAddress(VirtualAlloc2FromApp) -> dynamic token
+[host] LoadLibraryA("ntdll.dll") -> handle
+[host] GetProcAddress(NtAllocateVirtualMemoryEx) -> 0
+[host] LoadLibraryA("kernel32.dll") -> handle
+[host] GetProcAddress(GetCurrentProcessorNumberEx) -> dynamic token
+[host] GetProcAddress(GetNumaProcessorNodeEx) -> dynamic token
+[host] GetProcAddress(GetNumaNodeProcessorMaskEx) -> dynamic token
+[crt] _initterm(3c6066e0..3c606890) has 108 entries: 3c5eb6aa 3c001e60 3c599060 3c001000 3c001070 3c0010a0 3c001130 3c001140 3c001190 3c0011b0 3c0011d0 3c0011f0 3c001210 3c001220 3c001230 3c001240 3c001250 3c001260 3c001270 3c001280 3c001290 3c0012a0 3c0012b0 3c0012c0 3c0012d0 3c0012e0 3c0012f0 3c001300 3c001310 3c001320 3c001330 3c001340 3c001350 3c0013c0 3c001430 3c001450 3c001470 3c001490 3c0014b0 3c0014d0 3c0014f0 3c001500 3c001520 3c001540 3c001560 3c001580 3c0015a0 3c0015c0 3c0015e0 3c001600 3c001620 3c001640 3c001660 3c001680 3c0016a0 3c0016c0 3c0016e0 3c001700 3c001720 3c001740 3c001760 3c001780 3c0017a0 3c0017c0 3c0017d0 3c0017f0 3c001810 3c001830 3c001850 3c001870 3c0018a0 3c0018b0 3c001930 3c001960 3c001970 3c0019a0 3c0019b0 3c0019c0 3c0019d0 3c0019e0 3c0019f0 3c001a00 3c001a10 3c001a20 3c001a30 3c001a40 3c001a50 3c001a60 3c001a70 3c001a80 3c001a90 3c001aa0 3c001c30 3c001c40 3c001cf0 3c001d00 3c001d70 3c001d80 3c001d90 3c001dd0 3c001de0 3c001e00 3c001e10 3c001e20 3c001e30 3c001e40 3c001e50
+[crt] _initterm ran 107 constructors
+[host] LoadLibraryA("userenv") -> NULL (not provided)
+[host] GetProcAddress(GetUserProfileDirectoryA) -> 0
+[crt] vsprintf buf=3c7fd690 cap=1024 fmt="%s/"
+[crt]   -> "(null)/"
+[host] GetFileAttributesA("(null)/") -> INVALID
+[keepres] UAF suppression = on (default on; cap 512 objects/16MB)
+[crt] vsprintf buf=3c7fd690 cap=1024 fmt="%s%s/"
+[crt]   -> "(null)(null)/"
+[host] GetFileAttributesA("(null)(null)/") -> INVALID
+[crt] vsprintf buf=3c7fd690 cap=1024 fmt="./"
+[crt]   -> "./"
+[host] GetFileAttributesA("./") -> DIR
+[crt] vsprintf buf=403fe244 cap=1024 fmt="%s"
+[crt]   -> "./"
+[crt] vsprintf buf=3c7fd690 cap=1024 fmt="%s%s"
+[crt]   -> "./Documents/"
+[crt] vsprintf buf=403fe244 cap=1024 fmt="%s"
+[crt]   -> "./Documents/"
+[crt] vsprintf buf=3c7fd690 cap=1024 fmt="%s%s"
+[crt] vsprintf buf=403fe244 cap=1024 fmt="%s"
+[crt] vsprintf buf=3c7fd690 cap=1024 fmt="%s%s"
+[host] GetFileAttributesA("./Documents/My Games/Binding of Isaac Repentance/") -> DIR
+[crt] vsprintf buf=3c7fda90 cap=1024 fmt="%s/"
+[crt] vsprintf buf=3c7fde90 cap=1024 fmt="%s/"
+[crt] vsprintf buf=403fe644 cap=1024 fmt="%s"
+[host] GetFileAttributesA("/data/user/0/com.isaacport.launcher/files/game/mods/") -> DIR
+[host] GetFileAttributesA("/data/user/0/com.isaacport.launcher/files/game/data/") -> DIR
+[fopen] OK  "savedatapath.txt"
+[guest printf] This file is purely informational. Changing it will have no effect on saving or loading data.
+
+[guest printf] Save Data Path: ./Documents/My Games/Binding of Isaac Repentance/
+[guest printf] Modding Data Path: /data/user/0/com.isaacport.launcher/files/game/mods/
+[steam] SteamAPI_Init -> false（无 Steam 运行时，离线模式）
+[fopen] OK  "kage_mount_points.dat"
+[xml] dst=403feae8 requested=4 obtained=4 complete=yes
+[xml]   head:<...
+[xml]   tail:<...
+[xml] dst=403feae8 requested=4 obtained=4 complete=yes
+[xml]   head:<...
+[xml]   tail:<...
+[xml] dst=403feae8 requested=4 obtained=4 complete=yes
+[xml]   head:<...
+[xml]   tail:<...
+[xml] dst=403feae8 requested=4 obtained=4 complete=yes
+[xml]   head:<...
+[xml]   tail:<...
+[xml] dst=403feae8 requested=4 obtained=4 complete=yes
+[xml]   head:<...
+[xml]   tail:<...
+[xml] dst=403feae8 requested=4 obtained=4 complete=yes
+[xml]   head:<...
+[xml]   tail:<...
+[xml] dst=403feae8 requested=4 obtained=4 complete=yes
+[xml]   head:<...
+[xml]   tail:<...
+[xml] dst=403feae8 requested=4 obtained=4 complete=yes
+[xml]   head:<...
+[xml]   tail:<...
+[host] LoadLibraryA("winmm.dll") -> handle
+[host] GetProcAddress(joyGetDevCapsW) -> dynamic token
+[host] GetProcAddress(joyGetPos) -> dynamic token
+[host] GetProcAddress(joyGetPosEx) -> dynamic token
+[host] GetProcAddress(timeGetTime) -> dynamic token
+[host] LoadLibraryA("user32.dll") -> handle
+[host] GetProcAddress(SetProcessDPIAware) -> 0
+[host] LoadLibraryA("dwmapi.dll") -> NULL (not provided)
+[host] LoadLibraryA("opengl32.dll") -> handle
+[glaudio] CreateDCA -> HDC 0x00dc0001 (synthetic, devmode=NULL)
+[glaudio] DescribePixelFormat format count query
+[glaudio] DescribePixelFormat(format 1, nBytes 40) -> 1 synthetic format
+[glaudio] DescribePixelFormat(format 1, nBytes 40) -> 1 synthetic format
+[glaudio] DescribePixelFormat(format 1, nBytes 40) -> 1 synthetic format
+[glaudio] SetPixelFormat received an HDC from another layer 0x0000a001
+[glaudio] SetPixelFormat(HDC 0x0000a001, format 1) -> TRUE
+[glaudio] wglCreateContext(HDC 0x0000a001) -> HGLRC 0x00ac0001 (synthetic)
+[glaudio] wglMakeCurrent(HDC 0x0000a001, HGLRC 0x00ac0001) -> TRUE
+[gl4es] ✗ 拒绝 wglGetExtensionsStringEXT: gl4es 头文件里没有这个入口
+[glreq] wglGetExtensionsStringEXT                -> 0  ★ 未提供00000000
+[glaudio] wglGetProcAddress("wglGetExtensionsStringEXT") -> 0x00000000
+[gl4es] ✗ 拒绝 wglGetExtensionsStringARB: gl4es 头文件里没有这个入口
+[glreq] wglGetExtensionsStringARB                -> 0  ★ 未提供00000000
+[glaudio] wglGetProcAddress("wglGetExtensionsStringARB") -> 0x00000000
+[stack] ★ 12500 consecutive entries but ESP rose: 403fe7c0 -> 403fe828 (delta +104) - the previous call did not unwind cleanly
+[host] LoadLibraryA("OPENGL32") -> handle
+[glreq] glGetString                              -> token 7d000000
+[host] GetProcAddress(glGetString) -> GL token 7d000000
+[glreq] glClear                                  -> token 7d000004
+[host] GetProcAddress(glClear) -> GL token 7d000004
+[depthst] glClear mask 变化    test=? func=0xffffffff mask=-1 clear=0x4000(无DEPTH!)  draw(本状态)=0
+[gl4es] gles_proc("glClear") -> 0x7caedb7180
+[boot] T+   758.4 ms  first frame rendered (SwapBuffers #1)
+[glaudio] SwapBuffers called for the first time (synthetic, no present)
+[frame] switch /data/user/0/com.isaacport.launcher/files/game/frame_dump -> one capture every 120 frames, starting at frame 60, at most 24 -> /data/user/0/com.isaacport.launcher/files/game/frames
+[stream] 帧推流线程已创建（每 8 帧一张），等 bind 结果
+[stream] probe: every=8 fd=-1 ready=1 tick=0
+[stream] ✓ 已在 127.0.0.1:7138 监听
+[glaudio] wglMakeCurrent(HDC 0x00000000, HGLRC 0x00000000) -> TRUE
+[glaudio] wglMakeCurrent(HDC 0x0000a001, HGLRC 0x00ac0001) -> TRUE
+[host] GetProcAddress(wglGetProcAddress) -> GL token 7dffff00
+[glreq] glGenFramebuffers                        -> token 7d000008
+[gl4es] gles_proc("glGenFramebuffers") -> 0x7caedb74e8
+[glreq] glBindFramebuffer                        -> token 7d00000c
+[fb] 绑定 framebuffer=1（离屏 RT）  累计切换=1
+[gl4es] gles_proc("glBindFramebuffer") -> 0x7caedb7074
+[gl4es] gles_proc("glGetError") -> 0x7caedb75ac
+[glreq] glGetIntegerv                            -> token 7d000010
+[host] GetProcAddress(glGetIntegerv) -> GL token 7d000010
+[gl4es] gles_proc("glGetIntegerv") -> 0x7caedbc0f4
+[glreq] glGenRenderbuffers                       -> token 7d000014
+[gl4es] gles_proc("glGenRenderbuffers") -> 0x7caedb7500
+[glreq] glBindRenderbuffer                       -> token 7d000018
+[gl4es] gles_proc("glBindRenderbuffer") -> 0x7caedb708c
+[glreq] glRenderbufferStorage                    -> token 7d00001c
+[gl4es] gles_proc("glRenderbufferStorage") -> 0x7caedb78b8
+[gl4es] gles_proc("glGenRenderbuffers") -> 0x7caedb7500
+[gl4es] gles_proc("glBindRenderbuffer") -> 0x7caedb708c
+[glreq] glFramebufferRenderbuffer                -> token 7d000020
+[gl4es] gles_proc("glFramebufferRenderbuffer") -> 0x7caedb7470
+[gl4es] gles_proc("glGetFramebufferAttachmentParameteriv") -> 0x7caedb75c8
+[gl4es] gles_proc("glGetError") -> 0x7caedb75ac
+[fb] 绑定 framebuffer=0（默认/屏幕）  累计切换=2
+[gl4es] ✗ 拒绝 wglSwapIntervalEXT: gl4es 头文件里没有这个入口
+[glreq] wglSwapIntervalEXT                       -> 0  ★ 未提供00000000
+[glaudio] wglGetProcAddress("wglSwapIntervalEXT") -> 0x00000000
+[glreq] glEnable                                 -> token 7d000024
+[host] GetProcAddress(glEnable) -> GL token 7d000024
+[state] glEnable 0xbe2 (BLEND)
+[gl4es] gles_proc("glEnable") -> 0x7caedb7410
+[depthst] glEnable(DEPTH_TEST)   test=ON func=0xffffffff mask=-1 clear=0x4000(无DEPTH!)  draw(本状态)=0
+[state] glEnable 0xb71 (DEPTH_TEST)
+[state] glEnable 0xbc0 (ALPHA_TEST)
+[glreq] glAlphaFunc                              -> token 7d000028
+[host] GetProcAddress(glAlphaFunc) -> GL token 7d000028
+[alpha] glAlphaFunc(func=0x204 GREATER, ref=0.000000)
+[glreq] glClearDepth                             -> token 7d00002c
+[host] GetProcAddress(glClearDepth) -> GL token 7d00002c
+[depthst] glClearDepth           test=ON func=0xffffffff mask=-1 clear=0x4000(无DEPTH!)  draw(本状态)=0
+[depthst]   └─ glClearDepth(-1000.000000)  ← 深度清除值
+[gl4es] gles_proc("glClearDepthf") -> 0x7caedb71b0
+[glreq] glDepthFunc                              -> token 7d000030
+[host] GetProcAddress(glDepthFunc) -> GL token 7d000030
+[depthst] glDepthFunc            test=ON func=0x204(GREATER) mask=-1 clear=0x4000(无DEPTH!)  draw(本状态)=0
+[depthst]   └─ glClearDepth(-1000.000000)  ← 深度清除值
+[gl4es] gles_proc("glDepthFunc") -> 0x7caedb7350
+[glreq] glCullFace                               -> token 7d000034
+[host] GetProcAddress(glCullFace) -> GL token 7d000034
+[glreq] glClearColor                             -> token 7d000038
+[host] GetProcAddress(glClearColor) -> GL token 7d000038
+[clear] glClearColor(0.000, 0.000, 0.000, 1.000)
+[gl4es] gles_proc("glClearColor") -> 0x7caedb7198
+[glreq] glCreateShader                           -> token 7d00003c
+[gl4es] gles_proc("glCreateShader") -> 0x7caedb728c
+[glreq] glShaderSource                           -> token 7d000040
+[gl4es] gles_proc("glShaderSource") -> 0x7caedb7918
+[shader #1.0 长度265]
+attribute vec3 Position;										
+attribute vec4 Color;											
+varying vec4 Color0;											
+uniform mat4 Transform;										
+void main(void)												
+{																
+	Color0 = Color;												
+	gl_Position = Transform * vec4(Position.xyz, 1.0);			
+}
+---
+[glreq] glCompileShader                          -> token 7d000044
+[gl4es] gles_proc("glCompileShader") -> 0x7caedb71f8
+[glreq] glGetShaderiv                            -> token 7d000048
+[gl4es] gles_proc("glGetShaderiv") -> 0x7caedb7628
+[shaderstat] shader COMPILE_STATUS = 1
+[shader #2.0 长度189]
+#ifndef GL_ES          
+#  define lowp         
+#endif                 
+varying lowp vec4 Color0;										
+void main(void)												
+{																
+	gl_FragColor = Color0;										
+}
+---
+[shaderstat] shader COMPILE_STATUS = 1
+[glreq] glCreateProgram                          -> token 7d00004c
+[gl4es] gles_proc("glCreateProgram") -> 0x7caedb7270
+[glreq] glAttachShader                           -> token 7d000050
+[gl4es] gles_proc("glAttachShader") -> 0x7caedb702c
+[glreq] glLinkProgram                            -> token 7d000054
+[gl4es] gles_proc("glLinkProgram") -> 0x7caedb7840
+[gl4es] gles_proc("glGetError") -> 0x7caedb75ac
+[gl4es] gles_proc("glGetProgramiv") -> 0x7caedb75e0
+[glreq] glDeleteShader                           -> token 7d000058
+[glreq] glGetProgramiv                           -> token 7d00005c
+[shaderstat] shader LINK_STATUS = 1
+[shader #3.0 长度367]
+attribute vec3 Position;										
+attribute vec4 Color;											
+attribute vec2 TexCoord;										
+varying vec4 Color0;											
+varying vec2 TexCoord0;										
+uniform mat4 Transform;										
+void main(void)												
+{																
+	gl_Position = Transform * vec4(Position.xyz, 1.0);			
+	Color0 = Color;												
+	TexCoord0 = TexCoord;										
+}
+---
+[shaderstat] shader COMPILE_STATUS = 1
+[shader #4.0 长度407]
+#ifndef GL_ES          
+#  define lowp         
+#  define highp         
+#endif                 
+varying lowp vec4 Color0;										
+varying highp vec2 TexCoord0;								
+uniform sampler2D Texture0;									
+void main(void)												
+{																
+	gl_FragColor = texture2D( Texture0, TexCoord0 ) * Color0;	
+#ifdef GL_ES													
+	if (gl_FragColor.a == 0.0) discard;							
+#endif															
+}
+---
+[shaderstat] shader COMPILE_STATUS = 1
+[shaderstat] shader LINK_STATUS = 1
+[shader #5.0 长度367]
+attribute vec3 Position;										
+attribute vec4 Color;											
+attribute vec2 TexCoord;										
+varying vec4 Color0;											
+varying vec2 TexCoord0;										
+uniform mat4 Transform;										
+void main(void)												
+{																
+	gl_Position = Transform * vec4(Position.xyz, 1.0);			
+	Color0 = Color;												
+	TexCoord0 = TexCoord;										
+}
+---
+[shaderstat] shader COMPILE_STATUS = 1
+[shader #6.0 长度496]
+#ifndef GL_ES          
+#  define lowp         
+#  define highp         
+#endif                 
+varying lowp vec4 Color0;										
+varying highp vec2 TexCoord0;								
+uniform sampler2D Texture0;									
+uniform sampler2D Texture1;									
+void main(void)															
+{																						
+	vec4	PaletteIndex = texture2D( Texture0, TexCoord0 ); 
+	vec4	OutputColor = texture2D( Texture1, PaletteIndex.xy ) * Color0; 
+	if( OutputColor.w == 0.0 )		discard; 
+	gl_FragColor = OutputColor; 
+}
+---
+[shaderstat] shader COMPILE_STATUS = 1
+[shaderstat] shader LINK_STATUS = 1
+[state] glEnable 0xbe2 (BLEND)
+[state] glEnable 0xb71 (DEPTH_TEST)
+[state] glEnable 0xbc0 (ALPHA_TEST)
+[alpha] glAlphaFunc(func=0x204 GREATER, ref=0.000000)
+[depthst] glClearDepth           test=ON func=0x204(GREATER) mask=-1 clear=0x4000(无DEPTH!)  draw(本状态)=0
+[depthst]   └─ glClearDepth(-1000.000000)  ← 深度清除值
+[clear] glClearColor(0.000, 0.000, 0.000, 1.000)
+[glreq] glGetRenderbufferParameteriv             -> token 7d000060
+[glreq] glViewport                               -> token 7d000064
+[host] GetProcAddress(glViewport) -> GL token 7d000064
+[viewport] fb=0 960x540 @0,0
+[glreq] glGenTextures                            -> token 7d000068
+[host] GetProcAddress(glGenTextures) -> GL token 7d000068
+[gentex] #1 n=1
+[glreq] glBindTexture                            -> token 7d00006c
+[host] GetProcAddress(glBindTexture) -> GL token 7d00006c
+[bind] unit0 <- tex=1
+[tex] glBindTexture(target=3553, id=1)
+[gentex] #2 n=1
+[bind] unit0 <- tex=2
+[tex] glBindTexture(target=3553, id=2)
+[glreq] glTexParameteri                          -> token 7d000070
+[host] GetProcAddress(glTexParameteri) -> GL token 7d000070
+[bind] unit0 <- tex=1
+[tex] glBindTexture(target=3553, id=1)
+[glreq] glTexImage2D                             -> token 7d000074
+[host] GetProcAddress(glTexImage2D) -> GL token 7d000074
+[teximg] id=1 8x8
+[texdump] id=1 8x8 bytes=256 fmt=0x1908
+[texdump] 000000 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+[texdump] 000064 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+[texdump] 000128 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+[texdump] 000192 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+[texstat] 非零纹理 #1 id=1 8x8 px=4dcdb010 ret=005b0a13 ff ff ff ff
+[teximg] #1 target=3553 level=0 ifmt=6408 8x8 border=0 fmt=6408 type=5121 pixels=4dcdb010 (空指针累计 0)
+[teximg]     首 16 字节: ff ff ff ff  ff ff ff ff  ff ff ff ff  ff ff ff ff
+[bind] unit0 <- tex=1
+... (UI shows only the first 400 lines; the file is still complete)
+>> frame stream connected
+>> child exited rc=139 (★ SIGSEGV -- the game crashed) after 7s, 2675 lines
+>> pad G 0 -22847 -17887 0 0 0 0
+>> sendKey vk=83 press
+>> sendKey vk=65 press
+>> down z=1 @271,867
+!! tx write failed(1): java.net.SocketException: Broken pipe
+!! tx write failed(2): java.net.SocketException: Broken pipe
+>> pad G 0 -22847 -17887 0 0 0 0  [bridge not connected]
+>> pad G 0 -26503 -17887 0 0 0 0  [bridge not connected]
+>> pad G 0 -29279 -14710 0 0 0 0  [bridge not connected]
+>> pad G 0 -30219 -12667 0 0 0 0  [bridge not connected]
+>> pad G 0 -30540 -11874 0 0 0 0  [bridge not connected]
+>> pad G 0 -30767 -11273 0 0 0 0  [bridge not connected]
+>> pad G 0 -30986 -10655 0 0 0 0  [bridge not connected]
+>> pad G 0 -31219 -9951 0 0 0 0  [bridge not connected]
+>> pad G 0 -31470 -9126 0 0 0 0  [bridge not connected]
+>> pad G 0 -31821 -7816 0 0 0 0  [bridge not connected]
+>> sendKey vk=83 release
+>> pad G 0 -32280 -5628 0 0 0 0  [bridge not connected]
+>> pad G 0 -32415 -4789 0 0 0 0  [bridge not connected]
+>> pad G 0 -32526 -3970 0 0 0 0  [bridge not connected]
+>> pad G 0 -32612 -3185 0 0 0 0  [bridge not connected]
+>> pad G 0 -32700 -2093 0 0 0 0  [bridge not connected]
+>> pad G 0 -32748 -1116 0 0 0 0  [bridge not connected]
+>> pad G 0 -32766 -228 0 0 0 0  [bridge not connected]
+>> pad G 0 -32763 531 0 0 0 0  [bridge not connected]
+>> pad G 0 -32744 1215 0 0 0 0  [bridge not connected]
+>> pad G 0 -32727 1627 0 0 0 0  [bridge not connected]
+>> pad G 0 -32731 1531 0 0 0 0  [bridge not connected]
+>> pad G 0 -32756 843 0 0 0 0  [bridge not connected]
+>> pad G 0 -32766 -187 0 0 0 0  [bridge not connected]
+>> pad G 0 -28424 -2315 0 0 0 0  [bridge not connected]
+>> pad G 0 3740 -7540 0 0 0 0  [bridge not connected]
+>> sendKey vk=65 release
+>> pad G 0 20737 -10720 0 0 0 0  [bridge not connected]
+>> sendKey vk=83 press
+>> sendKey vk=68 press
+>> pad G 0 29150 -14966 0 0 0 0  [bridge not connected]
+>> pad G 0 29162 -14942 0 0 0 0  [bridge not connected]
+>> sendKey vk=68 release
+>> sendKey vk=65 press
+>> sendKey vk=83 release
+>> sendKey vk=87 press
+>> sendKey vk=87 release
+>> sendKey vk=65 release
+>> sendKey vk=87 press
+>> sendKey vk=68 press
+>> down z=1 @426,730
+>> sendKey vk=87 release
+>> sendKey vk=68 release
+>> sendKey vk=65 press
+>> sendKey vk=83 press
+>> sendKey vk=83 release
+>> sendKey vk=65 release
+>> down z=1 @384,771
+>> sendKey vk=65 press
+>> sendKey vk=65 release
+>> sendKey vk=68 press
+>> down z=1 @393,774
+>> sendKey vk=68 release
+>> sendKey vk=65 press
+>> sendKey vk=83 press
+>> sendKey vk=83 release
+>> sendKey vk=65 release
+>> down z=1 @343,796
+>> sendKey vk=65 press
+>> sendKey vk=87 press
+>> down floating LStick @92,472
+>> down floating LStick @80,460
+>> down z=10 @1687,965
+>> down z=10 @1749,956
+>> down z=10 @1726,940
+>> down floating RStick @1034,1061
+>> activity destroyed (child keeps running)

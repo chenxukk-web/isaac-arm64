@@ -46,7 +46,11 @@ out/
 # ---------------------------------------------------------------------------
 # Logs, dumps, captures
 # ---------------------------------------------------------------------------
+# Runtime logs are never committed...
 *.log
+# ...except the device logs kept deliberately as evidence for DEVICE_NOTES.md.
+!device-logs/
+!device-logs/**
 *.err
 *.txt.bak
 app_maps.txt
