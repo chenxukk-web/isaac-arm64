@@ -22,7 +22,13 @@
 | 2 | 本项目**纯 C**，产物不依赖 libc++ | 交叉编译只需 libc，省掉 `libc++_shared.so` |
 | 3 | Termux 上的 clang **就是 NDK 的 clang**（`Target: aarch64-unknown-linux-android24`） | 原生产物 == 交叉编译产物，可等价复现 |
 | 4 | `gen/*.c` 直接 `-I` 上游 `recomp/runtime` 的 `guest.h` | 本项目是 **GPL-2.0-or-later** 衍生物 |
-| 5 | 还剩 **20 个未翻译桩**（全是 MMX/SSE 指令） | 构建"成功"不等于 0 个桩；别拿这个当失败判据 |
+| 5 | 还剩 **20 个未翻译桩**（12 种 MMX/SSE 指令：`movd` `movq` `pabsd` `pcmpeqb` `pcmpeqd` `pcmpeqw` `pmaddubsw` `popfd` `pshufb` `pxor` `stmxcsr` `vpcmpeqb`） | 构建"成功"不等于 0 个桩；别拿这个当失败判据 |
+
+**关于第 5 条。** 这些桩是上游 `gen_all.py` 产生的，不是 Android 移植引入的。
+它们在 `gen/guest_stubs.c` 里，文件头写着
+`GENERATED -- functions the emitter could not translate`。从同一个 PE 重新生成，
+得到的还是同样这 20 个；要去掉它们，得让生成器认识这些指令 —— 那是上游的改动，
+不是宿主层的。
 
 ---
 
@@ -564,7 +570,7 @@ Isaac 不调）。在 `drawing.c` 分发前加一条路径，ES2 + shader + clie
 | 翻译耗时 | 约 13 分钟（8 核） |
 | 编译 192 单元 | 约 6-8 分钟 |
 | gen_all 覆盖率 | 14,920 成功 / 109 未支持 / 42 失败（共 15,071） |
-| 未翻译桩 | **20 个**（全是 MMX/SSE：pabsd, pcmpeqd, pshufb, vpcmpeqb, pmaddubsw, movq, pxor, movd, stmxcsr, popfd） |
+| 未翻译桩 | **20 个**，跨 12 种 MMX/SSE 指令 —— 清单见上面第 5 条；由上游 `gen_all.py` 生成，不是本移植引入的 |
 | libisaac.so | 约 74 MB |
 | 导出符号 | 8 个 JNI（未加 version-script 时 31,104 个） |
 | 镜像大小常量 | 0x0085F000 |
