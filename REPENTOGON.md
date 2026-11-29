@@ -255,16 +255,30 @@ the x86→ARM translation was re-derived here.
 
 With that caveat, the stages divide roughly as follows.
 
-**These hours assume a desktop, and that is the single largest assumption here.**
+**These hours assume an x86-64 desktop, and that is the single largest assumption
+here.** "Desktop" is specific: `LIMITATIONS.md` §8.0 sizes it as "any x86-64
+machine with 8 GB of RAM", where clang must be told `--target=aarch64-linux-android24`
+explicitly (`BUILD_SPEC_FOR_AGENTS.md` §1). An arm64 desktop compiles natively
+instead, without the flag; the objects come out equivalent either way, so the
+cross-vs-native distinction does not change these hours.
+
+The speedup is not from the flag either. `LIMITATIONS.md` §8.0 measured the phone
+-- 15 GB of RAM and 8 cores -- and found that compiling 8 units concurrently is
+**memory-bound, not CPU-bound**. Same core count as many desktops, different
+headroom.
+
 This project itself was built entirely on a phone -- `LIMITATIONS.md` §8.0: "The
 whole port was developed on one Android phone running Termux. No PC, no
 workstation, no CI." Measured there, one iteration was 20-30 minutes of mostly
 waiting, because every change meant recompiling all 192 units and hand-installing
-the APK. On a desktop the same loop is 1-2 minutes.
+the APK. On an x86-64 desktop the same rebuild is, in that document's words, "a
+couple of minutes", and the device can be driven over ADB instead of by hand.
 
-**So the estimates below are desktop figures. Doing this on a phone means
-multiplying by roughly that ratio.** The 40-hour anchor above was built from
-20-30 minute cycles, one after another.
+**So the estimates below are x86-64 desktop figures.** The table measures work,
+not waiting, so it does not simply scale with a slower machine -- but every hour
+in it assumes iterations of a couple of minutes. On a phone the same work means
+fewer iterations per hour, and the 40-hour anchor above is what that looks like:
+21,761 lines bought with 20-30 minute cycles, one after another.
 
 | Stage | What | Rough effort |
 |---|---|---|

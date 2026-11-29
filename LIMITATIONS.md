@@ -708,8 +708,8 @@ gl4es is linked, not run. A 2015-era laptop is enough. The build also does not
 touch the device, so the phone is only needed for the final test.
 
 For scale: `REPENTOGON.md` §6 estimates a further port at 100-190 hours, and that
-figure assumes a desktop for exactly this reason. Its first paragraph works out
-the same arithmetic from the other direction.
+figure assumes an x86-64 desktop for exactly this reason. Its first paragraph
+works out the same arithmetic from the other direction.
 
 ### 8a. Measured cost of the build steps
 
