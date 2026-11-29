@@ -253,8 +253,18 @@ consistent with what can be checked — `source/host_*.c` plus `jni_bridge.c` is
 because the upstream had already produced the recompiler and the runtime. None of
 the x86→ARM translation was re-derived here.
 
-With that caveat, the stages divide roughly as follows. Hours assume the same
-method — one person, an AI assistant, iterating on a desktop rather than a phone.
+With that caveat, the stages divide roughly as follows.
+
+**These hours assume a desktop, and that is the single largest assumption here.**
+This project itself was built entirely on a phone -- `LIMITATIONS.md` §8.0: "The
+whole port was developed on one Android phone running Termux. No PC, no
+workstation, no CI." Measured there, one iteration was 20-30 minutes of mostly
+waiting, because every change meant recompiling all 192 units and hand-installing
+the APK. On a desktop the same loop is 1-2 minutes.
+
+**So the estimates below are desktop figures. Doing this on a phone means
+multiplying by roughly that ratio.** The 40-hour anchor above was built from
+20-30 minute cycles, one after another.
 
 | Stage | What | Rough effort |
 |---|---|---|

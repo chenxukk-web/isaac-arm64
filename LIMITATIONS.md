@@ -707,6 +707,10 @@ compiles at once. **No GPU is involved** — nothing is rendered during a build;
 gl4es is linked, not run. A 2015-era laptop is enough. The build also does not
 touch the device, so the phone is only needed for the final test.
 
+For scale: `REPENTOGON.md` §6 estimates a further port at 100-190 hours, and that
+figure assumes a desktop for exactly this reason. Its first paragraph works out
+the same arithmetic from the other direction.
+
 ### 8a. Measured cost of the build steps
 
 These were timed on the development device (8 cores, Android/Termux, clang 21).
