@@ -249,9 +249,26 @@ actual work**, spread over weeks at 1-2 hours a day, on a phone. That is a
 self-report: no log records it, nothing in this archive verifies it, and it should
 be read as an order-of-magnitude anchor rather than a measurement. It is
 consistent with what can be checked — `source/host_*.c` plus `jni_bridge.c` is
-21,761 lines, so 40 hours implies ~540 lines per hour, which is plausible only
+18,379 lines, so 40 hours implies ~460 lines per hour, which is plausible only
 because the upstream had already produced the recompiler and the runtime. None of
 the x86→ARM translation was re-derived here.
+
+**Where the clock starts.** The 100-190 hours below are counted from *this
+archive as it stands* -- an APK that boots the game and runs at a 57.1 fps median
+in the surviving logs (`LIMITATIONS.md` §3), with the recompiler, the runtime, the
+host layer, the embedded resources and the APK packaging all working. What is
+missing is the mod and hook surface, and that is all the three stages add. Nobody
+picking this up has to translate x86 again. Note that "working" excludes the
+ending: `PROJECT.md` fact 3 is that no recorded run reaches one, and 20 stubs
+remain.
+
+The alternative -- starting with no recompiler at all -- is a different project.
+`gen_all.py` and `recomp/runtime` are upstream's, not this archive's
+(`PROJECT.md` §1, `ANNOUNCEMENT.md` "NOT a standalone buildable tree"), and they
+carry the 15,071 functions and the 4,669,714 generated lines. **No estimate is
+offered for that path**, because this document has no evidence for it; the 40-hour
+anchor covers only the host layer on top. If that is the starting point you have
+in mind, treat the numbers below as one phase of it, not the whole.
 
 With that caveat, the stages divide roughly as follows.
 
@@ -278,7 +295,7 @@ couple of minutes", and the device can be driven over ADB instead of by hand.
 not waiting, so it does not simply scale with a slower machine -- but every hour
 in it assumes iterations of a couple of minutes. On a phone the same work means
 fewer iterations per hour, and the 40-hour anchor above is what that looks like:
-21,761 lines bought with 20-30 minute cycles, one after another.
+18,379 lines bought with 20-30 minute cycles, one after another.
 
 | Stage | What | Rough effort |
 |---|---|---|
@@ -336,5 +353,9 @@ hook cannot be made to behave, the whole approach should be reconsidered before
 scaling — and that is a cheap experiment compared to discovering it after porting
 fifty hooks.
 
-Record every measurement with the command that produced it. The figures in this
-document are reproducible with `tools/zhl_scan.py` and nothing else.
+Record every measurement with the command that produced it. The signature figures
+come from `tools/zhl_scan.py`; the line counts from `wc -l source/host_*.c
+source/jni_bridge.c`; the frame rate from the retained logs (`LIMITATIONS.md` §3).
+The 40-hour figure is the one number here that no command can reproduce -- it is
+the maintainer's report of his own time, and is labelled as such in the first
+paragraph of §6.
