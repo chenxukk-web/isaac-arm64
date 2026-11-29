@@ -698,6 +698,64 @@ base had to move. Reproduction buys execution -- the traps are written down and
 the host layer is already patched. **The documentation is what collapses the cost,
 and a reader who skips it pays the 40-hour price again.**
 
+## 7b. With an AI agent driving, which is the intended case
+
+This file's first line is "The reader is an AI coding agent, not a human", and §0
+says the purpose of the five facts is to *determine how you generate your
+scripts*. So the AI-driven case is the designed one, and the estimate should be
+stated for it rather than for a human reading prose.
+
+**What an agent removes outright.** Reading this spec, `PITFALLS.md` and
+`LIMITATIONS.md` is one context load rather than 1-2 hours of a person's evening.
+Script generation is free by design -- the spec deliberately ships contracts
+instead of scripts, because an agent can match the target machine's layout better
+than a hard-coded path can. Diagnosis against §4's eight traps is a lookup, not
+an investigation: each trap is written down with its symptom.
+
+**What an agent does not remove.** The machine times in the table above are
+unchanged -- 25-35 minutes of compute is compute. Three things still need a human:
+
+1. **A lawful 1.7.9b copy.** The archive ships no game files.
+2. **Device access.** ADB needs a cable, an RSA prompt accepted on the phone, and
+   USB debugging enabled. This is the one step an agent cannot bootstrap.
+3. **A judgement on the picture.** The `[boot]` line is text and an agent can read
+   it. "Does this look right" is not text. A screenshot plus a vision model covers
+   most of it, and §6 already says frame rate and visuals cannot be settled
+   locally -- so this is a limit of the medium, not of the model.
+
+**Why the 40-hour anchor does not transfer.** §8.0 records that a single
+iteration was 20-30 minutes of *mostly waiting*, spread over weeks at 1-2 hours a
+day. At 20-30 minutes per iteration, 40 hours is roughly 80-120 iterations,
+about 96 at the midpoint (inferred: 2,400 min / 25 min). The dominant cost was
+the maintainer sitting beside a phone, one hypothesis per half-hour. An agent
+does not need to be accompanied -- it can run 80-120 iterations back to back. On
+a desktop the same iteration is "a couple of minutes" of rebuild plus an ADB
+install in seconds, so the loop falls to roughly 3-5 minutes and the waiting term
+mostly vanishes.
+
+**Reproducing is not the same task as those 96 iterations.** Those bought the
+traps. Reproduction only has to reach the `[boot]` line -- `✓ image loaded
+base=0x3c000000` is the pass signal (S9), and reaching it needs no gameplay. The
+"play until the bug appears" step in §8.0 belongs to fixing defects, not to
+building this.
+
+**So, agent-driven, materials in hand:**
+
+| Situation | Expect | What it is made of |
+|---|---|---|
+| Nothing goes wrong | **2-4 hours** | 25-35 min compute, one or two device round trips, human handoffs |
+| Hit several of §4's traps | **about one working day** | each trap is a rebuild plus another round trip |
+| Environment also from zero (NDK, gl4es, Lua, upstream) | **1-2 days** | mostly downloads and the ADB bootstrap |
+
+The gap against §7a's table is deliberate: §7a prices a person, whose largest
+terms are reading and scripting. Those are exactly what an agent removes, so the
+smooth case drops from a working day to a few hours -- while the trap case stays
+at about a day, because a trap costs round trips, not reading.
+
+Every figure in this subsection is inferred from the measured machine times,
+not observed -- see the caveat opening §7a. An agent that finishes this list
+should report the real clock; that report does not exist yet.
+
 ---
 
 ## 8. License (put this in your artifact's documentation)
