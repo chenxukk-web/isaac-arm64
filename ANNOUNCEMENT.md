@@ -303,3 +303,78 @@ EULA? Possibly — your risk, read `DISCLAIMER.md`.
   quickly. Do not soften it.
 - **Do not promise a fix.** The two defects are documented as unfixed; saying
   "working on it" would be inventing a commitment that does not exist.
+
+---
+
+## 5. Where to post, and what is worth the effort
+
+**Everything in this section is judgement, not measurement.** No channel below
+was tested by posting and counting arrivals. The constraint that drives all of it
+is real, though, and it comes from the project's own state:
+
+> No APK, no `.so`, two unfixed defects, and a build that needs NDK plus a
+> legitimate game copy.
+
+That decides the audience. A person who cannot build this cannot use it, however
+interested they are. **So the reachable pool is "people who will compile it",
+which is roughly an order of magnitude smaller than "people who want to play
+TBOI"** — and no amount of posting changes that, because it is a property of
+`DISTRIBUTION.md`, not of the posts.
+
+### Already done (as of 2026-11-29)
+
+| Channel | State |
+|---|---|
+| `playported.com/submit` | Submitted. Lists Android recompilation projects; every listing shows status, method and an AI-use flag. |
+| `0xl0cal/repentogxm` issue #27 | Posted. Reports that an Android backend was added without touching the dispatch core, plus one unverified lead on the Chinese-font crash. |
+
+### Worth doing, in this order
+
+1. **The upstream repo is the highest-value target and the cheapest.** People
+   watching `repentogxm` are, by definition, looking for exactly this. One issue
+   reaches all of them. Done — #27.
+2. **r/termux.** The whole port was built on Termux; that community is the
+   closest match to how the work was actually done.
+3. **r/ReverseEngineering.** Static recompilation is on-topic there; "not an
+   emulator" is the point rather than a caveat.
+4. **V2EX** (`/go/programmer` or `/go/create`). The most receptive Chinese venue
+   for an engineering retrospective.
+5. **Hacker News** (`Show HN:`). Highest ceiling, highest variance: one shot per
+   URL, home page or nothing, and the comment section will probe every number.
+   Only worth it once the numbers here are solid enough to survive that — which
+   is why `LIMITATIONS.md` labels each claim measured or unverified.
+
+### Possible, with noise
+
+- **r/Emulation** — will argue about static recompilation vs emulation. Prepare
+  to explain the difference rather than to win.
+- **r/bindingofisaac**, **酷安**, **贴吧「以撒的结合吧」** — reach modders and
+  curious players, but the majority arrival is "where is the APK", and the answer
+  is "you build it". Expect that to be the top reply.
+- **GBAtemp / XDA / PSX-Place** — usable **only in a development or homebrew
+  section**. These sites are organised around "download and play"; a release post
+  with no artifact reads as incomplete there. A technical-record framing
+  (`[Development]` / `[Docs]`) is what fits.
+
+### Do not
+
+- **Official Steam forums and the official Discord.** Reverse engineering plus
+  SteamStub unpacking is very likely against their rules. The downside is not a
+  removed post; it is an account.
+- **Pure player-audience platforms** (Bilibili game section, 小红书, 抖音). The
+  available material is one normal screenshot and two defect captures. That reads
+  as a half-finished product there, when the actual value is in the written
+  record, which does not survive the format.
+
+### The honest trade-off
+
+If the goal is **being found by people who can use this**, nothing else here
+matters as much as the first item under "Worth doing" above: the repository
+being findable at all. That means the GitHub description, topics and README
+carrying the name people actually search for — `TBOI`, not "Isaac" — which is why
+the README titles now read `TBOI — ...`.
+
+If the goal is **being found by players**, the only real lever is lowering the
+build barrier, and every version of that (prebuilt artifacts, CI-produced
+binaries) contradicts `DISTRIBUTION.md`. That is a decision for whoever owns the
+project, not something a posting plan can solve.

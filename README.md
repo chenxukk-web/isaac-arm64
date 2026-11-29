@@ -1,9 +1,9 @@
-# Isaac: Repentance → Android arm64
+# TBOI — The Binding of Isaac: Repentance → Android arm64
 
 A full static recompilation of the PC engine of *The Binding of Isaac:
-Repentance* (x86 PE32) into native Android arm64 code. **Not an emulator** —
-15,071 x86 functions are translated to C at build time and cross-compiled into
-a native `.so`.
+Repentance* (**TBOI**) — x86 PE32 into native Android arm64 code. **Not an
+emulator** — 15,071 x86 functions are translated to C at build time and
+cross-compiled into a native `.so`.
 
 **Status: it boots, plays, and fights — with two visible defects.** Frame rate is
 56.9 fps median over 142 samples; the HUD font atlas fails to upload, and dense
