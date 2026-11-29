@@ -558,6 +558,12 @@ clear shape: a generator change, one hook-check function, and a C rewrite per
 hook. What it is *not* is "point LibZHL at the binary and it works" — that is
 closed, for a different reason than this section used to state.
 
+**The inputs already exist.** REPENTOGON ships its hook signatures as `.zhl`
+files; scanned against this build they resolve at 99.22% (760 of 766 unique, and
+759 of those name a real `sub_` function). `REPENTOGON.md` records the
+measurement, the version boundary, the material checklist and the order to
+attempt a port in. `tools/zhl_scan.py` reproduces the figure.
+
 ---
 
 ## 9. Engineering discipline (paid for in blood)

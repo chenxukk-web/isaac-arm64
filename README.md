@@ -213,6 +213,14 @@ are worth knowing before you spend time:
   pre-existing out-of-bounds write described in `STARTUP_AND_ARCHIVES.md` §3.3,
   and any change large enough to shift the memory layout will trigger it.
 
+**If you are here for mods, read [`REPENTOGON.md`](REPENTOGON.md) first.** It
+separates two problems that look like one: getting ordinary Lua mods to load
+(small, unblocks the current largest gap, needs no REPENTOGON material) and
+porting REPENTOGON itself (large, and §8.3 of `PITFALLS.md` explains why LibZHL's
+own mechanism cannot be reused). It also records that REPENTOGON's hook
+signatures resolve against this build at 99.22%, so the address-finding half is
+already solved.
+
 ---
 
 ## Current state (measured on device)
