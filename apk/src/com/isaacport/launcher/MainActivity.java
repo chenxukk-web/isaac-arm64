@@ -601,6 +601,45 @@ public class MainActivity extends Activity {
             }
         }, "isaac-launch").start();
 
+        /* ** 2026-11-29: hot reload — let the iteration loop close itself.
+         *
+         * Until now the loop ended at "push the new .so, then restart the app by hand".
+         * From a Termux shell that last step has no path: `am start` is refused
+         * (com.android.shell is a different uid) and `pm install` is refused by SELinux.
+         * So every iteration needed a human tap, and no automated test could close.
+         *
+         * This thread closes it from inside the app. Termux writes libisaac.so.new;
+         * we notice, rename it over libisaac.so, and restart the process.
+         *
+         * Why rename and not copy: rename(2) is atomic and binds a NEW inode, so a game
+         * that is still running keeps its old mapping. A plain `cp` writes into the
+         * existing inode under the live mapping and can SIGBUS the running process on a
+         * partially written file -- which is exactly what pushing while playing does today.
+         *
+         * After the restart, resolveSoPath sees a changed fingerprint (length : mtime :
+         * head/tail hash) and copies the new file into the private directory.
+         */
+        new Thread(new Runnable() {
+            public void run() {
+                final File pending = new File(externalDir, "libisaac.so.new");
+                final File target = new File(externalDir, "libisaac.so");
+                for (;;) {
+                    try { Thread.sleep(2000); }
+                    catch (InterruptedException e) { return; }
+                    if (!pending.isFile() || pending.length() == 0) continue;
+                    log(">> hot reload: found " + pending.getName()
+                            + " (" + (pending.length() / (1024 * 1024)) + " MB), adopting");
+                    if (!pending.renameTo(target)) {
+                        log("!! hot reload: rename failed, leaving .new in place");
+                        continue;
+                    }
+                    log(">> hot reload: adopted, restarting the app");
+                    restartSelf();
+                    return;
+                }
+            }
+        }, "isaac-hotreload").start();
+
         /* ** 2026-11-10: start the send thread before opening the connection.
          * It is the sole executor of every socket write -- touch and pad callbacks only enqueue.
          * Without starting it, sendPadNow's enqueued items would never be consumed. */
@@ -2474,6 +2513,48 @@ public class MainActivity extends Activity {
 
     private void renderLog() {
         out.setText(buf);
+    }
+
+    /* ** 2026-11-29: restart this app from inside, with no shell permission.
+     *
+     * Used only by the hot-reload watcher. Two steps, in this order:
+     *   1. arm an alarm to relaunch MainActivity ~800 ms from now
+     *   2. kill the process 300 ms later
+     *
+     * The alarm fires into the gap, so the relaunch does not depend on this
+     * process still existing. If the alarm cannot be armed (OEM restriction,
+     * exact-alarm policy), the kill still happens and the next launch picks up
+     * the new .so -- it just needs a tap, which is the old behaviour, not a
+     * regression.
+     */
+    private void restartSelf() {
+        try {
+            android.content.Intent i = new android.content.Intent(this, MainActivity.class);
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                    | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(
+                    this, 0, i,
+                    android.app.PendingIntent.FLAG_CANCEL_CURRENT
+                            | android.app.PendingIntent.FLAG_IMMUTABLE);
+            android.app.AlarmManager am =
+                    (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am != null) {
+                am.set(android.app.AlarmManager.RTC,
+                        System.currentTimeMillis() + 800, pi);
+                log(">> restart: relaunch armed for +800 ms");
+            } else {
+                log("!! restart: no AlarmManager, the app must be reopened by hand");
+            }
+        } catch (Throwable t) {
+            log("!! restart: cannot arm relaunch: " + t);
+        }
+        new Thread(new Runnable() {
+            public void run() {
+                try { Thread.sleep(300); } catch (InterruptedException e) { }
+                log(">> restart: exiting");
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }
+        }, "isaac-restart").start();
     }
 
     /* ==========================================================================

@@ -597,6 +597,42 @@ public class MainActivity extends Activity {
             }
         }, "isaac-launch").start();
 
+        /* ★★ 2026-11-29：热重载 —— 让迭代循环自己闭合。
+         *
+         * 以前循环停在「推新 .so，然后手动重启 app」。而从 Termux shell 走不通最后一步：
+         * `am start` 被拒（com.android.shell 是另一个 uid），`pm install` 被 SELinux 拒。
+         * 所以每次迭代都要人点一下，任何自动测试都合不上环。
+         *
+         * 这个线程从 app 内部把环闭合：Termux 写 libisaac.so.new，我们看见后
+         * 把它 rename 覆盖 libisaac.so，然后重启进程。
+         *
+         * 为什么用 rename 而不是 cp：rename(2) 是原子的，且绑定的是**新 inode**，
+         * 正在跑的游戏继续用它自己的旧映射。而普通 `cp` 会写进活映射底下的同一个 inode，
+         * 文件半写状态可能让运行中的进程 SIGBUS —— 这正是今天边玩边推会遇到的情况。
+         *
+         * 重启之后，resolveSoPath 发现指纹变了（长度 : mtime : 头尾哈希），
+         * 就把新文件复制进私有目录。 */
+        new Thread(new Runnable() {
+            public void run() {
+                final File pending = new File(externalDir, "libisaac.so.new");
+                final File target = new File(externalDir, "libisaac.so");
+                for (;;) {
+                    try { Thread.sleep(2000); }
+                    catch (InterruptedException e) { return; }
+                    if (!pending.isFile() || pending.length() == 0) continue;
+                    log(">> 热重载：发现 " + pending.getName()
+                            + "（" + (pending.length() / (1024 * 1024)) + " MB），准备接管");
+                    if (!pending.renameTo(target)) {
+                        log("!! 热重载：改名失败，.new 原地保留");
+                        continue;
+                    }
+                    log(">> 热重载：已接管，重启 app");
+                    restartSelf();
+                    return;
+                }
+            }
+        }, "isaac-hotreload").start();
+
         /* ★★ 2026-11-10：先启动发送线程，再建连接。
          * 它是所有 socket 写入的唯一执行者 —— 触摸/手柄回调只入队。
          * 不启动的话 sendPadNow 的入队会永远没人消费。 */
@@ -2436,6 +2472,46 @@ public class MainActivity extends Activity {
 
     private void renderLog() {
         out.setText(buf);
+    }
+
+    /* ★★ 2026-11-29：从 app 内部重启自己，不需要任何 shell 权限。
+     *
+     * 只给热重载看护线程用。两步，顺序不能反：
+     *   1. 设一个 ~800 ms 后拉起 MainActivity 的 alarm
+     *   2. 300 ms 后杀掉进程
+     *
+     * alarm 正好落在那个空隙里，所以「重新拉起」不依赖当前进程还在。
+     * 如果 alarm 设不上（厂商限制、精确 alarm 策略），杀进程照旧执行，
+     * 下次启动仍会拿到新 .so —— 只是需要手点一下，那是旧行为，不是回退。
+     */
+    private void restartSelf() {
+        try {
+            android.content.Intent i = new android.content.Intent(this, MainActivity.class);
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                    | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(
+                    this, 0, i,
+                    android.app.PendingIntent.FLAG_CANCEL_CURRENT
+                            | android.app.PendingIntent.FLAG_IMMUTABLE);
+            android.app.AlarmManager am =
+                    (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am != null) {
+                am.set(android.app.AlarmManager.RTC,
+                        System.currentTimeMillis() + 800, pi);
+                log(">> 重启：已安排 +800 ms 后重新拉起");
+            } else {
+                log("!! 重启：取不到 AlarmManager，需要手动重开 app");
+            }
+        } catch (Throwable t) {
+            log("!! 重启：无法安排重新拉起：" + t);
+        }
+        new Thread(new Runnable() {
+            public void run() {
+                try { Thread.sleep(300); } catch (InterruptedException e) { }
+                log(">> 重启：退出进程");
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }
+        }, "isaac-restart").start();
     }
 
     /* ==========================================================================
