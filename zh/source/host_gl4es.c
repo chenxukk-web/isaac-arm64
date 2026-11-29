@@ -149,6 +149,17 @@ static int      g_iv_pending;
 unsigned g_tex_w[TEX_INFO_N], g_tex_h[TEX_INFO_N];
 unsigned char g_tex_seen[TEX_INFO_N];
 
+/* ★★ 2026-11-27：哪个 SetTexelData 调用点正在进行，以及它产出了什么。
+ *
+ * host_settexel_probe()（在下面）在 SetTexelData 入口记录调用者。
+ * glTexImage2D 包装是唯一能看到**权威**宽、高、格式和像素指针的地方，
+ * 所以两半在那里拼起来。早先的探针试图从 image 对象自身读尺寸
+ * （+0x80/+0x84），那是 KAGE_Graphics_ImageBase 的末尾之外
+ * （该结构收在 : 0x80）。 */
+static unsigned long g_pending_settexel_ret;   /* 0 = 当前没有未完成的 */
+static int           g_pending_settexel_tick;
+static const char   *settexel_site_name(unsigned long callret);
+
 /* ★★ 2026-11-10：每张纹理的**最终**内容状态。
  *
  * 原来的 texstat 按**调用次数**统计全零，而同一 id 可能先传空占位、
@@ -2046,17 +2057,28 @@ int host_gl_dynamic(CPU *__restrict c, uint32_t addr)
                             uint64_t tot = npix * 4ull, nzb = 0;
                             if (tot > (64ull << 20)) tot = 64ull << 20;  /* 上限 64MB */
                             for (uint64_t i = 0; i < tot; i++) if (q[i]) nzb++;
+                            /* ★★ 2026-11-27：把这次上传归到入口处记录的那个
+                             * SetTexelData 调用点上。“from”是“哪个加载器产出了这张
+                             * 全零纹理”的权威答案；尺寸来自这里的 glTexImage2D 参数，
+                             * 而不是 image 对象（后者 +0x80/+0x84 的读早已越界——
+                             * 这个游戏里的每个 image 都用同一个结构，它收在 : 0x80）。 */
                             fprintf(stderr,
-                                "[zerotex] id=%u %ux%u ptr=%08x ret=%08x "
-                                "nonzero bytes=%llu/%llu first16="
+                                "[zerotex] id=%u %ux%u ptr=%08x ret=%08x from=%s "
+                                "caller=%08lx nonzero=%llu/%llu first16="
                                 "%02x%02x%02x%02x%02x%02x%02x%02x"
                                 "%02x%02x%02x%02x%02x%02x%02x%02x\n",
                                 g_cur_tex_id, gs32(c,3), gs32(c,4), px,
                                 ld32(c->esp),
+                                g_pending_settexel_ret
+                                    ? settexel_site_name(g_pending_settexel_ret) : "-",
+                                g_pending_settexel_ret,
                                 (unsigned long long)nzb, (unsigned long long)tot,
                                 q[0],q[1],q[2],q[3],q[4],q[5],q[6],q[7],
                                 q[8],q[9],q[10],q[11],q[12],q[13],q[14],q[15]);
                             fflush(NULL);
+                            /* 一次上传一次归因：清掉，下一次上传即使没走探针
+                             * 也不会继承一个陈旧的调用者。 */
+                            g_pending_settexel_ret = 0;
                         }
                         /* 旧的 zerotex（带 fread 判定）保留在后面，
                          * 但只在没被上面吃掉名额时打。 */
@@ -2984,20 +3006,32 @@ void host_tex_dump_ppm(uint32_t id, uint32_t w, uint32_t h,
 /* ★★ 2026-11-12：SetTexelData 调用者归因（本地诊断）。
  * 6 个调用点：0x5a153b=ImagePng, 0x5a0b1d, 0x5a1a18, 0x5a1e9e,
  *             0x5b606e=纯色填充, 0x5b61bb
- * 字体图集全零，必须知道它走哪条路。 */
+ * 字体图集全零，必须知道它走哪条路。
+ *
+ * ★★ 2026-11-27：这个探针以前从 image 对象读宽高（+0x80/+0x84），
+ * 但那是 KAGE_Graphics_ImageBase 的末尾之外：这个游戏里每张图都用同一个
+ * 结构，它收在 `: 0x80`，最后一个命名字段在 `+0x5c`。宽高只能通过
+ * GetWidth/GetHeight 的 vtable 槽拿到，所以早先打印的每一个尺寸都是
+ * 恰好跟在对象后面的内存垃圾 —— 下面「只关心 16..131072 像素」那个过滤器
+ * 实际上是在用垃圾决定记什么。这很可能就是 6 个调用点里有 4 个看起来
+ * 计数为 0 的原因。
+ *
+ * 现在探针只记录**谁调用**，确切的尺寸改在包装里从 glTexImage2D 的
+ * 参数取，那才是权威的。 */
 void host_settexel_probe(uint32_t callret, uint32_t img)
 {
-    static const uint32_t sites[6] = { 0x5a153bU, 0x5a0b1dU, 0x5a1a18U,
-                                       0x5a1e9eU, 0x5b606eU, 0x5b61bbU };
+    (void)img;   /* 故意不解引用 —— 见上面 */
+    g_pending_settexel_ret  = callret;
+    g_pending_settexel_tick = 0;
+}
+
+/* 给已知的 SetTexelData 调用点命名，未知则返回 "unknown"。 */
+static const char *settexel_site_name(unsigned long callret)
+{
+    static const unsigned long sites[6] = { 0x5a153bUL, 0x5a0b1dUL, 0x5a1a18UL,
+                                            0x5a1e9eUL, 0x5b606eUL, 0x5b61bbUL };
     static const char *names[6] = { "ImagePng", "5a0b1d", "5a1a18",
                                     "5a1e9e", "solid fill", "5b61bb" };
-    uint32_t w = img >= 0x10000u ? ld32((uint32_t)(img + 0x80U)) : 0u;
-    uint32_t h = img >= 0x10000u ? ld32((uint32_t)(img + 0x84U)) : 0u;
-    /* 只关心 UI/字体尺寸，避免刷屏 */
-    if (!((uint64_t)w * h <= 131072ull && w >= 16u && h >= 16u)) return;
-    int k = -1;
-    for (int i = 0; i < 6; i++) if (sites[i] == callret) { k = i; break; }
-    fprintf(stderr, "[settexel] %ux%u from %s (ret=%08x)\n",
-            w, h, k >= 0 ? names[k] : "unknown", callret);
-    fflush(NULL);
+    for (int i = 0; i < 6; i++) if (sites[i] == callret) return names[i];
+    return "unknown";
 }

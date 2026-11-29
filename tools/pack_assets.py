@@ -6,13 +6,19 @@
 
 为什么分卷：单个 2.4 GB 的 assets 条目在部分设备/安装器上有风险，且解压时
 无法给出分卷进度。每个卷是**独立可读的 zip**，解压端依次处理即可。
+
+两个路径的默认值指向开发者的设备与 Termux 主目录。在别的机器或容器上跑时
+用环境变量覆写：ASSET_SRC（游戏目录，含 resources/ 的那层）与 ASSET_OUT
+（输出目录，不存在会创建）。
 """
 import os
 import sys
 import zipfile
 
-SRC = "/sdcard/Android/media/com.isaacport.launcher/files/game"
-OUT = "/data/data/com.termux/files/home/tmp/assets"
+SRC = os.environ.get("ASSET_SRC",
+                     "/sdcard/Android/media/com.isaacport.launcher/files/game")
+OUT = os.environ.get("ASSET_OUT",
+                     "/data/data/com.termux/files/home/tmp/assets")
 VOL_MAX = 600 * 1024 * 1024          # 每卷目标 600 MiB
 
 # 明确排除，理由见提交记录：

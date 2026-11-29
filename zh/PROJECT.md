@@ -72,7 +72,7 @@ ARM64**。同一个目标的两种技术路线。
 | 输入 | `host_dinput.c`、`host_xinput.c` | DirectInput8 + XInput，假设备 |
 | Lua | `host_lua.c`、`host_lua_tramp.inc` | 67 个 Lua 5.3.3 导出 |
 | Steam | `host_steam.c` | Steamworks 桩 |
-| JNI | `jni_bridge.c` | APK 用的 8 个 JNI 入口 |
+| JNI | `jni_bridge.c` | APK 用的 9 个 JNI 入口 |
 
 15,071 个翻译函数在 `gen/` 里，**不在本包中**（213 MB，而且可以用生成器加你自己
 的 PE 重新生成）。

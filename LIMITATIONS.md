@@ -600,22 +600,33 @@ Three things this project does **not** claim, because they were never checked:
 
 If you need any of those, the work is described above. It has not been done.
 
-### 7b. The two source trees are not identical outside host logic
+### 7b. The two source trees were reconciled on 2026-11-29
 
-`source/` and `zh/source/` carry the same host-layer logic -- verified by
-comparing every line with comments and string literals stripped. The exception is
-`host_gl4es.c`, where the two trees grew **different diagnostic probes** that were
-never reconciled:
+`source/` and `zh/source/` now carry identical host-layer logic. All 36 compilable
+files produce a **byte-identical `.o`** from both trees -- each pair compiled with
+the same flags and compared with `cmp`.
 
-| | `source/host_gl4es.c` | `zh/source/host_gl4es.c` |
+This section previously recorded one exception: `host_gl4es.c`, where the two
+trees had grown different `SetTexelData` diagnostic probes and the difference was
+left unreconciled, on the grounds that merging them "would add risk without adding
+information". That judgement was right about the risk and wrong about the
+information, because the two probes were not equally safe:
+
+| | `source/host_gl4es.c` | `zh/source/host_gl4es.c` (before) |
 |---|---|---|
-| `host_settexel_probe` | records call site, names it later from a 6-entry table | matches the site inline and prints size + name immediately |
-| `[zerotex]` line | includes `from=` and `caller=` | includes `ret=` only |
+| `host_settexel_probe` | records the call site, names it later from a 6-entry table | matched the site inline and read width/height from `img+0x80/+0x84` |
+| that read | none | **past the end of the struct** -- `KAGE_Graphics_ImageBase` closes at `: 0x80` |
+| `[zerotex]` line | `from=` and `caller=` | `ret=` only |
 
-Both are diagnostics; neither affects rendering or the guest ABI. They were left
-alone deliberately: merging two divergent probe designs for a build that no longer
-runs to completion would add risk without adding information. Anyone comparing the
-two trees should expect this one file to differ.
+The Chinese tree was carrying an old bug, not a variant design: `+0x80/+0x84` reads
+out of bounds, which is the entire reason the English tree replaced that probe on
+2026-11-27. Merging was therefore not a matter of taste.
+
+Both trees now use the caller-attribution design. The change is confined to
+diagnostic code -- the probe, the site-name table and the `[zerotex]` line; guest
+ABI and rendering are unaffected, and the byte-identical `.o` is the proof that
+nothing outside those probes moved. `README.md`'s
+"byte-identical" claim now holds for this file, which it did not before.
 
 ### 7a. Reconcile with `PITFALLS.md` §10 before quoting it
 

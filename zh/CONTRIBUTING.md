@@ -110,8 +110,8 @@ readelf -d libisaac.so | grep -i runpath
 - Termux clang 会给每次链接写入一条指向 `$PREFIX/../usr/lib` 的 RUNPATH。在这里
   无害——NEEDED 只有 `libm`/`libdl`/`libc`，都先从系统路径解析——但它违反契约，
   而且把一条游戏进程读不到的路径塞进了库里。链接后
-  `patchelf --remove-rpath` 可以清掉，导出符号和 NEEDED 不变
-  （已核实：改前改后都是 8 和 3）。
+  `patchelf --remove-rpath` 可以清掉。它只改 RPATH/RUNPATH，不动导出表和
+  NEEDED —— 改完把这两项都核一遍（当前构建是 9 个导出符号、3 个 NEEDED）。
 
 **说你测到了什么，不要说你期待什么。** 如果声称帧率改善，请给出阶段
 （update / render / other）、样本数、中位数和 95 分位帧时间。一个裸的"FPS"

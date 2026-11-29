@@ -125,8 +125,9 @@ the script for the first time:
   harmless here — NEEDED is only `libm`/`libdl`/`libc` and those resolve from the
   system path first — but it violates the contract and puts a path the game
   process cannot read inside the library. `patchelf --remove-rpath` after linking
-  clears it, with exported symbols and NEEDED unchanged (verified: 8 and 3, before
-  and after).
+  clears it. It only rewrites RPATH/RUNPATH, so the export table and NEEDED are
+  untouched -- check both after running it (the current build has 9 exported
+  symbols and 3 NEEDED).
 
 **Say what you measured, not what you expected.** If you claim a frame-rate
 improvement, give the phase (update / render / other), the sample count, and the

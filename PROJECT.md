@@ -77,7 +77,7 @@ recompilation route works — and it stops at source, because development stoppe
 | Input | `host_dinput.c`, `host_xinput.c` | DirectInput8 + XInput, fake devices |
 | Lua | `host_lua.c`, `host_lua_tramp.inc` | 67 Lua 5.3.3 exports |
 | Steam | `host_steam.c` | Steamworks stubs |
-| JNI | `jni_bridge.c` | 8 JNI entry points for the APK |
+| JNI | `jni_bridge.c` | 9 JNI entry points for the APK |
 
 The 15,071 translated functions live in `gen/`, which is **not** in this archive
 (213 MB, and regenerable from the generator plus your own PE).

@@ -30,7 +30,21 @@ Also excluded from publication:
   requires the *means* to generate it (the generator plus your own PE), not the
   generated output. Upstream `.gitignore` excludes `guest_####.c` for the same
   reason.
-- `obj*/`, `luapic/`, build outputs, logs, dumps, screenshots.
+- `obj*/`, `luapic/`, build outputs.
+
+Two kinds of evidence *are* published deliberately, and nothing else of their
+kind is:
+
+- `device-logs/2026-11-29/app.log` — the one surviving run log, published because
+  `LIMITATIONS.md` §0 and §7 cite it as the frame-rate evidence they rely on. It
+  carries no device
+  identifiers: the paths are the app's own private directory and `token` appears
+  only as a `GetProcAddress` return value.
+- `docs/screenshots/` — three device captures that `README.md` shows next to the
+  two known defects. Nothing is added here without being referenced from a
+  document.
+
+Any other log, dump or capture stays out.
 
 ## License obligations when you redistribute
 

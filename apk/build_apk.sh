@@ -15,6 +15,11 @@
 #   ELF=/path/to/game bash build_apk.sh
 #
 # Exit code 0 means: APK produced AND all structure checks passed.
+#
+# Portability: the shebang above is Termux's bash. Elsewhere, invoke it as
+# `bash build_apk.sh` (as the Usage lines do) rather than executing it directly.
+# ANDROID_JAR, R8_JAR and ELF default to this developer's paths; override all
+# three on another machine.
 # =============================================================================
 set -uo pipefail
 
