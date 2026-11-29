@@ -504,9 +504,59 @@ became entirely covered in the wrong textures**.
 misordering** — it may simply be two loading paths taking turns on one buffer. The
 scheme is retained but **disabled by default** (the `game/repair` switch).
 
-### 8.3 REPENTOGON — architecturally impossible
+### 8.3 REPENTOGON — possible, but not with LibZHL as-is
 
-LibZHL scans x86 bytes to find hook points, but our memory contains **ARM64**.
+LibZHL hooks a function by writing a `jmp` into its x86 machine code. Split that
+into the two halves it actually consists of and the answer differs from the one
+this section used to give.
+
+**Finding the target: works.** The raw PE is mapped into the guest address space
+in full. `guest_pe_load_file` memcpy's every section, so the 6.3 MB `.text`
+holding the original x86 sits at `0x3c001000`:
+
+```
+.text    VA 0x00001000 → runtime 0x3c001000   size 0x604b34
+.rdata   VA 0x00606000 → runtime 0x3c606000
+.data    VA 0x007a9000 → runtime 0x3c7a9000
+```
+
+Any byte-pattern scan LibZHL performs will find its match — the bytes are there.
+And the RVA does not need scanning at all: every translated function is named
+`sub_<rva>`, and `guest_table.c` lists all 15,116 of them (`guest_table_len`).
+
+**Redirecting execution: does not work, and cannot.** A `jmp` written into
+`0x3c001000` has no effect, because nothing fetches that memory as instructions.
+Control goes to the arm64 translation of the same function, compiled ahead of
+time. The x86 image is mapped for data — import tables, string literals, vtables,
+constants — and never executed.
+
+So a port is not blocked by "we do not have the x86". It is blocked by having to
+rebuild the hook backend. What has to be replaced:
+
+- **Direct calls dominate, and they bypass dispatch.** `guest_call()` is the
+  central entry point, but measured across five units only 0.3% to 32% of calls
+  go through it; the rest are direct `sub_XXXXX(c)` calls.
+
+  ```
+  guest_0001   313 direct   23 indirect   93.2% direct
+  guest_0042   704 direct   31 indirect   95.8%
+  guest_0088  1995 direct    6 indirect   99.7%
+  guest_0153   458 direct   92 indirect   83.3%
+  guest_0175   273 direct  127 indirect   68.2%
+  ```
+
+  Hooking `guest_call` alone leaves most of the program unhooked.
+- **The hook point belongs at function entry.** Either the generator emits a
+  check at the top of every translated function, or the 192 units are
+  post-processed to the same effect. `gen_all.py` is upstream, so this is a fork,
+  not a patch.
+- **ZHL hook bodies are x86 assembly.** Replacements have to be written in C
+  against the `CPU` struct. The semantics survive; the syntax does not.
+
+None of that is architecturally impossible. It is a bounded piece of work with a
+clear shape: a generator change, one hook-check function, and a C rewrite per
+hook. What it is *not* is "point LibZHL at the binary and it works" — that is
+closed, for a different reason than this section used to state.
 
 ---
 

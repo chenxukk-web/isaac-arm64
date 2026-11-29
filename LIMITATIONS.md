@@ -313,7 +313,11 @@ Consequences:
   be *found* and *opened*. Nothing is claimed about what happens after that — the
   loading path itself still has never run on a device.
 - **Mods requiring REPENTOGON or other native PC extensions** need those
-  extensions ported as well. They are not part of this project.
+  extensions ported as well. They are not part of this project. What such a port
+  would involve is analysed in `PITFALLS.md` §8.3: LibZHL's hook mechanism cannot
+  be reused unchanged, but the x86 image is mapped in full and every translated
+  function is named after its RVA, so the problem is a rebuildable backend rather
+  than a dead end.
 
 ### 4a. Host-layer limits that hit every mod at once — **fix written, not applied**
 
