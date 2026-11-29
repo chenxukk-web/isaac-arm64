@@ -145,7 +145,8 @@ start re-inflates the same 1.2 GB as translated x86, at 7x native zlib.
 The same document now includes a verifier (`tools/archives/verify_archives.c`)
 that recomputes each archive's own fold checksum, which is how the decoding was
 graded: mode `0x00` 2701/2701 correct, mode `0x01` 46/48, mode `0x02`
-1531/4180 — the gap being exactly the `0x400` chunks.
+4791/19773 (`repentance.a` alone is 1531/4180) — the gap being exactly the
+`0x400` chunks.
 
 Read it if you intend to touch startup, archives, or the resource layer.
 

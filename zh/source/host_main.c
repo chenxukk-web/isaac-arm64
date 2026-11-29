@@ -582,7 +582,7 @@ int main(int argc, char **argv) {
      * 现在默认相对当前工作目录（游戏目录），ISAAC_PE 仍可覆盖。 */
     const char *pe = getenv("ISAAC_PE");
     if (!pe || !*pe) pe = "./isaac-ng.exe.unpacked";
-    fprintf(stderr, "[boot] PE 路径 = %s\n", pe);
+    fprintf(stderr, "[boot] PE path = %s\n", pe);
     fflush(NULL);
 
     guest_register_all_imports();
@@ -598,13 +598,13 @@ int main(int argc, char **argv) {
         /* 2026-11-29：改走 stderr。进程内日志器不捕获 stdout，所以原来这行
          * 加载失败时根本不会出现在日志里，看起来像"静默退出"、毫无线索。
          * 与英文版对齐，并带上实际尝试的路径。 */
-        fprintf(stderr, "[boot] 镜像加载失败：'%s'\n", pe);
+        fprintf(stderr, "[boot] image load failed for '%s'\n", pe);
         fflush(NULL);
         /* 加载失败时无论如何都要把布局打出来 —— 这就是排查的全部依据 */
         probe_low4g();
         return 1;
     }
-    fprintf(stderr, "[boot] 镜像已加载 base=0x%08x\n", (unsigned)GUEST_IMAGE_BASE);
+    fprintf(stderr, "[boot] image loaded base=0x%08x\n", (unsigned)GUEST_IMAGE_BASE);
     fflush(NULL);
     host_boot_mark("PE image loaded");
     /* GL 后端：必须在任何 guest GL 调用之前建好 EGL 上下文。

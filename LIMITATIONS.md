@@ -398,7 +398,13 @@ mod touches a game function that was not translated.
 `BUILD_SPEC_FOR_AGENTS.md` records both:
 
 - **15,071 functions total → 14,920 ok / 109 unsupported / 42 failed.** Those 151
-  are *functions* that could not be translated completely.
+  are *functions* that could not be translated completely. (Three different
+  counts appear in these documents and none is wrong: **15,071** is what
+  `gen_all.py` reports it discovered; **15,082** is the number of distinct
+  `void sub_XXXXXXXX(CPU …)` definitions actually present in `gen/`, measured by
+  grep; **15,116** is `guest_table_len`. The 15,082 figure counts generated
+  definitions whether or not the translation was complete, which is why it sits
+  above the 14,920 that succeeded.)
 - **20 untranslated *instructions***, all MMX/SSE: `pabsd`, `pcmpeqd`, `pshufb`,
   `vpcmpeqb`, `pmaddubsw`, `movq`, `pxor`, `movd`, `stmxcsr`, and **`popfd`** —
   the exact list is in `BUILD_SPEC_FOR_AGENTS.md` §7.
@@ -531,7 +537,7 @@ of behavioural equivalence. Say so plainly when reporting bugs.
 | Internal waste from power-of-two blocks | measured design cost | up to 2x per allocation | raise the size-class ladder (1.25x/1.5x steps) |
 | Frame rate below the headline | measured | 142 samples, median 56.9 | rebuild without probes, re-measure |
 | Room-load stall ~1 s | **partly reduced, still ~1 s on device** | `[stall] 1016.5 ms`; import dispatch hashed (7.4x on lookup) and the keepres scan defect fixed, but the stall persisted after the first of those — see §3a | sample with `PROF=1` across a room change |
-| **Archive decoding is verifiable, and mostly verified** | measured 2026-11-27 | `tools/archives/verify_archives.c` recomputes the archive's own fold checksum per entry: mode `0x00` 2701/2701 pass, mode `0x01` 46/48, mode `0x02` only 1531/4180 because of the `0x400` chunk | decrypt the `0x400` chunks; see `STARTUP_AND_ARCHIVES.md` §3.0 |
+| **Archive decoding is verifiable, and mostly verified** | measured 2026-11-27 | `tools/archives/verify_archives.c` recomputes the archive's own fold checksum per entry: mode `0x00` 2701/2701 pass, mode `0x01` 46/48, mode `0x02` 4791/19773 — `repentance.a` alone is 1531/4180, and the whole gap is the `0x400` chunks | decrypt the `0x400` chunks; see `STARTUP_AND_ARCHIVES.md` §3.0 |
 | **A `0x400` chunk in mode `0x02` is encrypted, not stored** | measured, and it invalidates the repack | pure-DEFLATE entries pass the fold checksum 1531/1531, entries containing a `0x400` chunk pass 0/29; the fast path calls `sub_005b06f0`, a PRNG-keyed XOR loop | the repack converts plaintext into `0x400` chunks, so the game decrypts it into noise — do not ship it until the PRNG seeding is recovered |
 | **The archive fold checksum is reproducible** | measured, 200/200 and then 2701/2701 | `rotr32(s,1)+word` from `0xababeb98`; the `0x200` staging area is cleared once, so a short final chunk keeps the previous chunk's bytes (zero-padding scores 55/200) | — |
 | **Startup is 17.5 s, all of it inflated as translated x86** | measured; the fix is blocked twice | `STARTUP_AND_ARCHIVES.md` §1: native zlib does the same 1.2 GB in 2.5 s, so the translation layer costs 7x; 187,035 deflate chunks, no cache between starts | two blockers, not one: the out-of-bounds write in §3.3, and the `0x400` decryption in §3.0 which makes the repack data-incorrect |

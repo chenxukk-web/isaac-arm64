@@ -571,7 +571,7 @@ int host_gl4es_init(int width, int height)
             fprintf(stderr, "[egl] SwapInterval(%d) -> %s\n",
                     interval, ok ? "ok" : "rejected");
         } else {
-            fprintf(stderr, "[egl] SwapInterval 保持默认值 1（vsync 开）\n");
+            fprintf(stderr, "[egl] SwapInterval left at default 1 (vsync on)\n");
         }
     }
 

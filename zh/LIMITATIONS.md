@@ -337,7 +337,11 @@ Win32 本身也不支持，所以这是对齐，不是缺口。
 **两个不同的数字，回答的是不同的问题。** `BUILD_SPEC_FOR_AGENTS.md` 两个都记了：
 
 - **15,071 个函数→ 14,920 成功 / 109 未支持 / 42 失败。** 那 151 是**无法完整
-  翻译的函数**。
+  翻译的函数**。（这些文档里出现三个不同的计数，没有一个错：**15,071** 是
+  `gen_all.py` 报告它探测到的函数数；**15,082** 是 `gen/` 里实际存在的
+  `void sub_XXXXXXXX(CPU …)` 唯一定义数（grep 实测）；**15,116** 是
+  `guest_table_len`。15,082 统计的是生成出来的定义，不论翻译是否完整，所以它比
+  成功的 14,920 要高。）
 - **20 个未翻译的*指令***，全是 MMX/SSE：`pabsd`、`pcmpeqd`、`pshufb`、
   `vpcmpeqb`、`pmaddubsw`、`movq`、`pxor`、`movd`、`stmxcsr`、**`popfd`**——
   完整列表在 `BUILD_SPEC_FOR_AGENTS.md` 第 7 节。
