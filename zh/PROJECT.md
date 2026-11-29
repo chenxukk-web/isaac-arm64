@@ -8,7 +8,7 @@
 1. **它不是 mod，也不是 APK mod 包。** 它替换的是引擎，不是内容。
    `resources/packed/` 下的东西一个字节都没动。
 2. **包里没有 APK，也没有 `.so`。** 只有源码和文档。
-3. **没有任何记录的运行走到结局。** 还有两类指令没实现。见 §5。
+3. **没有任何记录的运行走到结局。** 还有 20 个桩函数、跨 12 种指令未实现。见 §5。
 
 ---
 
@@ -120,9 +120,9 @@ guest 地址是 `uint32_t`。所以整个 guest 地址空间被映射在宿主�
 **5.2 密集房间掉帧。** 追到 gl4es 的 `ToBuffer()` 被 `vao->locked == 1` 挡住。
 修法写在 `PITFALLS.md` §10，但从未实施。
 
-**5.3 未翻译指令。** 还有 20 条指令未实现，全是 MMX/SSE：`pabsd`、`pcmpeqd`、
-`pshufb`、`vpcmpeqb`、`pmaddubsw`、`movq`、`pxor`、`movd`、`stmxcsr`、
-`popfd`。它们在引用路径上，但正常游玩碰不到。**这就是为什么没有记录的运行走到
+**5.3 未翻译指令。** 还有 20 个桩函数，涉及 12 种 MMX/SSE 指令：`movd`、`movq`、
+`pabsd`、`pcmpeqb`、`pcmpeqd`、`pcmpeqw`、`pmaddubsw`、`popfd`、`pshufb`、`pxor`、
+`stmxcsr`、`vpcmpeqb`。它们在引用路径上，但正常游玩碰不到。**这就是为什么没有记录的运行走到
 结局，也是为什么「能玩」不等于「能通关」。**
 
 每条未实现指令都会调用 `guest_fault(c, addr, "untranslated: ...")`，所以撞上了

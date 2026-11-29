@@ -9,8 +9,8 @@ to you:
 1. **It is not a mod, and not an APK mod pack.** It replaces the engine, not the
    content. Everything under `resources/packed/` is untouched.
 2. **There is no APK and no `.so` in this archive.** Source and documentation only.
-3. **No recorded run reaches an ending.** Two instructions classes are still
-   untranslated. See §5.
+3. **No recorded run reaches an ending.** Twenty stub functions remain, over
+   twelve MMX/SSE instructions. See §5.
 
 ---
 
@@ -130,10 +130,10 @@ seventh `SetTexelData` call path.
 `vao->locked == 1`. The fix is described in `PITFALLS.md` §10 but was never
 applied.
 
-**5.3 Untranslated instructions.** 20 instructions remain unimplemented, all
-MMX/SSE: `pabsd`, `pcmpeqd`, `pshufb`, `vpcmpeqb`, `pmaddubsw`, `movq`, `pxor`,
-`movd`, `stmxcsr`, `popfd`. They sit on referenced code paths but normal gameplay
-does not reach them. **This is why no recorded run reaches an ending, and why
+**5.3 Untranslated instructions.** 20 stub functions remain, covering 12 distinct
+MMX/SSE instructions: `movd`, `movq`, `pabsd`, `pcmpeqb`, `pcmpeqd`, `pcmpeqw`,
+`pmaddubsw`, `popfd`, `pshufb`, `pxor`, `stmxcsr`, `vpcmpeqb`. They sit on
+referenced code paths but normal gameplay does not reach them. **This is why no recorded run reaches an ending, and why
 "it plays fine" is not the same as "it is completable".**
 
 Each unimplemented instruction calls `guest_fault(c, addr, "untranslated: ...")`,

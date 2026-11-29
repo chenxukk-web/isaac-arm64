@@ -88,11 +88,12 @@ rooms, characters and endings reach into far more of the 15,071 translated
 functions. A run that is stable for an hour of ordinary rooms says nothing about
 the ending cinematic.
 
-**The instruction space is known to be incomplete — exactly 20 instructions.**
-This is not an open question. `BUILD_SPEC_FOR_AGENTS.md` §7 lists them: `pabsd`,
-`pcmpeqd`, `pshufb`, `vpcmpeqb`, `pmaddubsw`, `movq`, `pxor`, `movd`, `stmxcsr`
-and **`popfd`**, all MMX/SSE. They sit on referenced code paths (some referenced
-1-3 times) but normal gameplay does not reach them.
+**The instruction space is known to be incomplete — 20 stub functions, covering
+12 distinct MMX/SSE instructions.** This is not an open question.
+`BUILD_SPEC_FOR_AGENTS.md` §7 lists them: `movd`, `movq`, `pabsd`, `pcmpeqb`,
+`pcmpeqd`, `pcmpeqw`, `pmaddubsw`, **`popfd`**, `pshufb`, `pxor`, `stmxcsr`,
+`vpcmpeqb`. They sit on referenced code paths (some referenced 1-3 times) but
+normal gameplay does not reach them.
 
 So the real question is not "is anything missing" — 20 things are — but "does any
 particular path execute one of them". An ending, a specific item combination or a
@@ -405,18 +406,19 @@ mod touches a game function that was not translated.
   grep; **15,116** is `guest_table_len`. The 15,082 figure counts generated
   definitions whether or not the translation was complete, which is why it sits
   above the 14,920 that succeeded.)
-- **20 untranslated *instructions***, all MMX/SSE: `pabsd`, `pcmpeqd`, `pshufb`,
-  `vpcmpeqb`, `pmaddubsw`, `movq`, `pxor`, `movd`, `stmxcsr`, and **`popfd`** —
-  the exact list is in `BUILD_SPEC_FOR_AGENTS.md` §7.
+- **20 stub *functions* over 12 distinct instructions**, all MMX/SSE: `movd`,
+  `movq`, `pabsd`, `pcmpeqb`, `pcmpeqd`, `pcmpeqw`, `pmaddubsw`, **`popfd`**,
+  `pshufb`, `pxor`, `stmxcsr`, `vpcmpeqb` — the exact list is in
+  `BUILD_SPEC_FOR_AGENTS.md` §7.
 
-The 151 functions fail *because* they contain one of those 20 instructions, so 20
-is the real currency, not 151. `BUILD_SPEC` also states those stubs **do sit on
+The 151 functions fail *because* they contain one of those 12 instructions, so
+20 stub sites is the real currency, not 151. `BUILD_SPEC` also states those stubs **do sit on
 referenced code paths** (some referenced 1-3 times) but that normal gameplay
 never reaches them — which matches the zero `guest_fault` hits in every retained
 log here.
 
 So a mod is at risk only if it drives the game into code that executes one of
-those 20 instructions. That is why a mod that plays normally can be fine while a
+those 20 stubs. That is why a mod that plays normally can be fine while a
 specific ending or item interaction is not: it is a *path* question, not a
 *mod* question.
 
@@ -550,7 +552,7 @@ of behavioural equivalence. Say so plainly when reporting bugs.
 | 8 concurrent dir handles | **patch written, NOT in the repo** | source still has `FIND_MAX 8` | reapply, then device check |
 | Wildcards beyond `*` / `*.ext` | **patch written, NOT in the repo** | full Win32 semantics (`*`, `?`, case folding) | reapply, then device check; character classes are out of scope on Win32 too |
 | 151 functions not fully translated | measured census | 14,920 / 109 / 42 of 15,071 | `grep guest_fault` per run |
-| 20 untranslated instructions (MMX/SSE, incl. `popfd`) | measured census | `BUILD_SPEC` §7 | on referenced paths, not reached in normal play |
+| 20 stub functions over 12 MMX/SSE instructions (incl. `popfd`) | measured census | `BUILD_SPEC` §7 | on referenced paths, not reached in normal play |
 | x87 modelled as `double` | gap known, fix verified | 331 arith sites; `long double` = binary128 | change `st[8]` + 4 helpers, rebuild, then profile |
 | Thread/timing differences | unverified | single-threaded dispatcher | not verifiable from here |
 | Empty font atlas | known, unfixed | `[alphachk]` logs | see `README.md` |
@@ -613,7 +615,7 @@ path to an ending was verified":
   (§2), and no run reaches an ending, so "no crashes" is a statement about the
   recorded paths, not about all paths.
 - **"complete, playable"** means the port is a working game rather than a tech
-  demo. It does **not** mean completable: 20 instructions are still untranslated
+  demo. It does **not** mean completable: 20 stub functions are still untranslated
   (§1), and nothing proves an ending avoids them.
 
 `PITFALLS.md` is left byte-for-byte as the author wrote it — it is an incident
