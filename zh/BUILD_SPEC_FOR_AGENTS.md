@@ -139,7 +139,8 @@ done
   -Wl,-soname,libisaac.so -Wl,--version-script=source/libisaac.map \
   -lm -ldl -lpthread \
   <gl4es>/build/lib/libGL.a
-# 判据: 约 74 MB，导出符号恰好 9 个，NEEDED 只有 libm/libdl/libc
+# 判据: 约 70 MB（74 是更早工具链的记录；clang 21 + Termux 实测 70.5 MB），
+#       导出符号恰好 9 个，NEEDED 只有 libm/libdl/libc
 
 # ---- 9. 验证 ----
 readelf -sW --dyn-syms libisaac.so | awk '$5=="GLOBAL" && $7!="UND"' | wc -l   # 9
@@ -375,14 +376,19 @@ recompile with -fPIC
 标志  -shared -Wl,-soname,libisaac.so -Wl,--version-script=libisaac.map
       -lm -ldl -lpthread
 输出  libisaac.so
-判据  约 74 MB
+判据  约 70 MB（实测 70.5；74 是更早工具链）
       导出符号恰好 9 个，且全部形如 Java_com_isaacport_launcher_*
       readelf -d 里 NEEDED 只有 libm.so / libdl.so / libc.so（无 libc++）
 ```
 
-**`--version-script` 绝对不能省。** 不加会导出 **31,104 个符号**，
-`dlopen` 进 ART 进程后符号空间和运行时混在一起：查找变慢、可能撞名。
+**`--version-script` 绝对不能省。** 不加时动态符号表有 **31,104 条**，`dlopen`
+进 ART 进程后符号空间和运行时混在一起：查找变慢、可能撞名。
 `libisaac.map` 是通配 `Java_com_isaacport_launcher_*`，其余全 local。
+
+（31,104 是 `readelf -sW --dyn-syms` 的行数：**15,554 个不同名字，每个出现两次**。
+如果你用 `sort -u` 数出来是 15,554，或用 `nm -D --defined-only` 数出 15,555，
+三个数字描述的是同一个库。另外换个工具链重编可能差几条 —— clang 21 实测 31,108 ——
+所以把它当作「约 31,000 条」，不是精确契约。）
 
 **上面三条判据描述的是进程内构建** —— 真正的 `-shared` JNI 库，`dlopen`
 进 App 进程。另一种受支持的形态是**子进程构建**：同一份目标码按 PIE 可执行
@@ -571,7 +577,7 @@ Isaac 不调）。在 `drawing.c` 分发前加一条路径，ES2 + shader + clie
 | 编译 192 单元 | 约 6-8 分钟 |
 | gen_all 覆盖率 | 14,920 成功 / 109 未支持 / 42 失败（共 15,071） |
 | 未翻译桩 | **20 个**，跨 12 种 MMX/SSE 指令 —— 清单见上面第 5 条；由上游 `gen_all.py` 生成，不是本移植引入的 |
-| libisaac.so | 约 74 MB |
+| libisaac.so | 约 70.5 MB（clang 21 实测；更早的构建记录为 74） |
 | 导出符号 | 8 个 JNI（未加 version-script 时 31,104 个） |
 | 镜像大小常量 | 0x0085F000 |
 | 导入覆盖 | 366 / 413 |

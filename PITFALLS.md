@@ -48,10 +48,11 @@ Without `-DSTATICLIB=ON` you get `libGL.so`, not `.a`.
 
 ### 1.3 ★★ Omitting `--version-script` pollutes the ART symbol space
 
-**Symptom**: `.so` grows from 74 MB to 75 MB; strange behaviour after `dlopen`
+**Symptom**: `.so` grows by about 1 MB; strange behaviour after `dlopen`
 
-**Why**: without it you export **31,104 symbols** (every `sub_XXXXXXX` from 4.66M
-lines of generated code). After `dlopen` into an app process those names mix with
+**Why**: without it the dynamic symbol table carries **31,104 entries** (15,554
+distinct names — every `sub_XXXXXXX` from 4.66M lines of generated code, each
+listed twice). After `dlopen` into an app process those names mix with
 ART, system libraries and other `.so` files: lookups slow down, and a collision
 can mean "resolving to someone else's symbol".
 

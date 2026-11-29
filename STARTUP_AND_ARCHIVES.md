@@ -57,6 +57,14 @@ Same bytes, same machine: **2.5 s native vs 17.5 s translated — a 7× factor.*
 That factor is the cost of the translation layer, and it is the whole story of
 startup time.
 
+**The absolute times are machine-specific and the machine is not recorded.** The
+chunk counts in the table are properties of the data and reproduce exactly; the
+seconds are not. Rebuilding `bench_arch.c` and running it on a Snapdragon 8 Elite
+gives 0.17 s / 0.25 s / 0.30 s for the same three archives — a consistent 3.2×
+faster than the table. So read the ratio (native vs translated) as the claim and
+the absolute seconds as one unrecorded machine's figure. If you measure 0.73 s
+total where this table says 2.5 s, nothing is wrong.
+
 ### 1.1 There is no cache
 
 A start reads 1.2 GB and inflates 166 MB, and **nothing is persisted**. No file

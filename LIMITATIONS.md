@@ -52,13 +52,25 @@ grep -n 'define HEAP_END' source/host_crt.c
 ```
 
 Here is how the numbers in the rest of this file were obtained, so you can
-re-derive them rather than trust them:
+re-derive them rather than trust them.
+
+**The logs are not in this archive.** They lived on one device and were replaced
+by later runs; only `device-logs/2026-11-29/app.log` survived, which predates the
+build the frame figures describe. So these commands re-derive the numbers from
+*your own* run, not from a copy shipped here. A measurement whose log is gone is
+still a measurement — but it is not reproducible, and should be read with that in
+mind.
 
 ```bash
 G=/storage/emulated/0/Android/media/com.isaacport.launcher/files/game
 
 # frame rate samples (the [perf] line prints every 60 frames)
-grep -oE 'avg [0-9.]+ ms \([0-9.]+ fps\)' $G/inproc.log | sed 's/.*(\(.*\) fps)/\1/' \
+# Both log formats are matched: the 2026-11-12 pass translated log strings to
+# English, so logs before that date read "60 帧: 平均 X ms (Y fps)" and logs after
+# read "60 frames: avg X ms (Y fps)". Matching only the English form silently
+# returns n=0 on every earlier log -- measured.
+grep -hoE '(frames: avg [0-9.]+ ms|帧: 平均 [0-9.]+ ms) \([0-9.]+ fps\)' $G/*.log \
+  | sed 's/.*(\(.*\) fps)/\1/' \
   | sort -n | awk '{a[NR]=$1} END{printf "n=%d min=%.1f p10=%.1f median=%.1f max=%.1f\n",
     NR,a[1],a[int(NR*0.1)+1],a[int(NR/2)+1],a[NR]}'
 
@@ -194,6 +206,12 @@ build. Measured across 142 `[perf]` samples of the current build:
 ```
 n=142   min 2.5   p10 43.6   median 56.9   max 60.4
 ```
+
+That run's log was replaced by later ones and is not in this archive (§0). What
+survives on the device, run through the same command, is n=1040 across all
+retained logs with median **57.1** — the same picture from a larger sample set,
+not a contradiction. Quote 56.9 as "measured once, n=142, log not retained", and
+57.1 as what the surviving logs actually give.
 
 Reading that honestly:
 
