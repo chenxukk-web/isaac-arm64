@@ -240,7 +240,66 @@ the untranslated behaviour. Prove the mechanism before porting a single feature.
 
 ---
 
-## 6. For whoever picks this up
+## 6. How long, and on what evidence
+
+Before the stages, one caution about the only data point available.
+
+**The maintainer reports the Android host layer was built in roughly 40 hours of
+actual work**, spread over weeks at 1-2 hours a day, on a phone. That is a
+self-report: no log records it, nothing in this archive verifies it, and it should
+be read as an order-of-magnitude anchor rather than a measurement. It is
+consistent with what can be checked — `source/host_*.c` plus `jni_bridge.c` is
+21,761 lines, so 40 hours implies ~540 lines per hour, which is plausible only
+because the upstream had already produced the recompiler and the runtime. None of
+the x86→ARM translation was re-derived here.
+
+With that caveat, the stages divide roughly as follows. Hours assume the same
+method — one person, an AI assistant, iterating on a desktop rather than a phone.
+
+| Stage | What | Rough effort |
+|---|---|---|
+| 1 | Plain Lua mods load: the three host file-API fixes | 1-2 hours, up to 2 days if the loading path has further breaks |
+| 2 | Resolve all signatures to RVAs | an afternoon; `zhl_scan.py` already does it |
+| 3a | Hook mechanism: generator change, entry check, one proof-hook | 20-40 hours; this is the only part that needs design |
+| 3b | Port the Lua interface layer, ~19,000 lines | 60-100 hours implementation, plus comparable verification |
+| 3c | Rewrite the ASMPatch hooks in C — at least 50 of them | 20-40 hours |
+
+**Where 19,000 and 50 come from.** `repentogon/LuaInterfaces/` is 587 KB over 71
+files; three sampled files total 2,337 lines against 73,975 bytes, so 587 KB at
+31.6 bytes per line is ~19,000 lines — an extrapolation, and the largest single
+uncertainty in the 3b row. For 3c, `ASMPatches/` holds 24 files totalling 139 KB,
+and the four largest were counted: `ASMPlayer` 10, `ASMRoom` 7, `ASMGridEntity`
+12, `ASMCallbacks` 21 — 50 hooks in 2,300 lines. **The other 20 files were never
+counted**, so treat 50 as a floor and 3c's hours as scaling with whatever the real
+number turns out to be.
+
+That totals **100-190 hours** (the row lower bounds sum to 103, the upper bounds
+to 188). At 1-2 hours a day that is **3-4 months**, not the 6-8 months a
+five-person team estimate would suggest — because a team pays
+coordination cost this project never had, and because the translation (§ above)
+is already done.
+
+### What does not scale with AI assistance
+
+Three things, and they are where an estimate like this usually goes wrong:
+
+- **Exploratory work.** Six of the 767 signatures need manual location
+  (`tools/zhl_scan.py` reports them). This project's two worst defects — the empty
+  font atlas and the frame-rate drop — each took dozens of iterations because each
+  one only eliminated a single hypothesis. Budget for that separately; it does not
+  compress by asking a model to try harder.
+- **Behaviour verification.** A ported hook that compiles proves nothing. Each one
+  needs a before/after comparison against the untranslated behaviour, and that is
+  the same 1:1 cost as writing it.
+- **Lua version drift.** REPENTOGON ships Lua 5.4; this project links 5.3.3
+  (`BUILD_SPEC_FOR_AGENTS.md` S4). If enough of the interface layer depends on 5.4
+  C API details, either the Lua version changes or each site needs adapting — and
+  nobody has measured how many sites that is.
+
+Treat the table as a shape, not a schedule. The 40-hour anchor is one person's
+report of one project.
+
+## 7. For whoever picks this up
 
 Start with Stage 1. It is small, it needs no REPENTOGON material, and it answers
 whether mods load at all — which everything else assumes. If Stage 1 fails,
