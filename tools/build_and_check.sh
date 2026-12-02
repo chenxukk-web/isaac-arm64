@@ -54,6 +54,17 @@ SRC=${ISAAC_SRC:-source}
 OUT=${ISAAC_OUT:-out}
 JOBS=${ISAAC_JOBS:-4}
 
+# BUILD_EPOCH: jni_bridge.c does
+#     #ifndef BUILD_EPOCH
+#     #define BUILD_EPOCH 0
+#     #endif
+# so without this flag every build reports buildEpoch=0, and the app logs
+#     !! .so has no BUILD_EPOCH -- almost certainly an old library
+# which is a false alarm: the code is current, it just carries no timestamp.
+# That warning sends people (and agents) hunting for a stale library that
+# does not exist. Override with ISAAC_EPOCH if you need a fixed value.
+EPOCH=${ISAAC_EPOCH:-$(date +%s)}
+
 PUSH=0; FULL=0; RELEASE=0
 for a in "$@"; do
   case "$a" in
@@ -126,6 +137,7 @@ done
 # jni_bridge.c is compiled separately: it must not see the fprintf macro.
 if [ -f "$SRC/jni_bridge.c" ]; then
   "$CC" --target=aarch64-linux-android24 -O2 -fPIC -I "$RT" -I "$LUA" \
+    -DBUILD_EPOCH=${EPOCH}u \
     -c "$SRC/jni_bridge.c" -o "$OUT/jni_bridge.o" \
     || { echo "compile failed: jni_bridge.c" >&2; exit 1; }
 fi
