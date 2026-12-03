@@ -1,5 +1,11 @@
 # TBOI — The Binding of Isaac: Repentance → Android arm64
 
+> **Archived, 2026-12-03 — development stopped.** The code still builds and the
+> documentation still holds; nobody is working on it. Before reading on, see
+> [`ARCHIVE.md`](ARCHIVE.md): it explains why, and points at the two other
+> projects that now cover this ground — one of which targets a newer game
+> version and is the shorter path if you want to build something.
+
 A full static recompilation of the PC engine of *The Binding of Isaac:
 Repentance* (**TBOI**) — x86 PE32 into native Android arm64 code. **Not an
 emulator** — 15,071 x86 functions are translated to C at build time and
@@ -53,6 +59,11 @@ what you measure, trust your measurement.
 > record what turns up in this archive**. No new features and no fixes are
 > planned. Everything below is a measured snapshot from one point in time, not a
 > promise.
+>
+> There is a newer statement of this at [`ARCHIVE.md`](ARCHIVE.md), written when
+> development formally stopped (2026-12-03). It also lists the two projects that
+> now cover the same ground, which is the practical answer to "should I build
+> this or something else".
 >
 > **Why development stopped:** the entire port was built on one Android phone
 > running Termux — no PC, no CI. Every change meant a full rebuild of all 192

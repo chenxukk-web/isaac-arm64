@@ -3,8 +3,15 @@
 This is the long version of the post. It exists because the Discord message had to
 be short, and because a short message cannot carry the caveats this project needs.
 
-**Read this before you build anything.** Three facts decide whether this is useful
-to you:
+**Read this before you build anything.**
+
+> **Development stopped on 2026-12-03.** If you are deciding whether to build
+> this or something else, read [`ARCHIVE.md`](ARCHIVE.md) first — it lists two
+> other projects that cover the same ground, one of them on a newer game
+> version. This file describes what the port is; that one describes whether you
+> should still care.
+
+Three facts decide whether this is useful to you:
 
 1. **It is not a mod, and not an APK mod pack.** It replaces the engine, not the
    content. Everything under `resources/packed/` is untouched.
