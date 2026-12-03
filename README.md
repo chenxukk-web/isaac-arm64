@@ -1,6 +1,6 @@
 # TBOI — The Binding of Isaac: Repentance → Android arm64
 
-> **Archived, 2026-12-03 — development stopped.** The code still builds and the
+> **No longer maintained, as of 2026-12-03.** The code still builds and the
 > documentation still holds; nobody is working on it. Before reading on, see
 > [`ARCHIVE.md`](ARCHIVE.md): it explains why, and points at the two other
 > projects that now cover this ground — one of which targets a newer game

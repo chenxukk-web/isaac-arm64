@@ -1,6 +1,6 @@
-# Archived — and what supersedes it
+# No longer maintained — and what supersedes it
 
-**Status: development stopped, 2026-12-03.** The repository stays public and
+**Status: no longer maintained, as of 2026-12-03.** The repository stays public and
 buildable. Nothing here is withdrawn, and no claim made elsewhere in this tree
 is retracted by this file. What changes is that nobody is working on it.
 
