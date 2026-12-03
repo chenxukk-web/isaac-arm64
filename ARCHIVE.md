@@ -9,9 +9,9 @@ is retracted by this file. What changes is that nobody is working on it.
 ## Why it stopped
 
 Not because the port broke, and not because Android turned out to be
-impossible. It stopped because **two other projects now cover the same ground
-with less effort required from the reader**, and one of them targets a newer
-game version.
+impossible. It stopped because **another project now covers the same ground
+with less effort required from the reader**, and it targets a newer game
+version.
 
 The two known defects were never fixed — the HUD font atlas and the frame drops
 in dense rooms. They are still documented in `README.md` and `LIMITATIONS.md`,
@@ -19,13 +19,12 @@ and they are still real.
 
 ---
 
-## What else exists
+## The other project
 
 | Project | Game version | Platforms | Licence | State |
 |---|---|---|---|---|
 | **this one** | Repentance **1.7.9b** | Android arm64 | GPL-2.0 | published, 2 known defects |
 | [`erofey88/isaac-repentance-plus-native-aarch64`](https://github.com/erofey88/isaac-repentance-plus-native-aarch64) | Repentance**+** 1.9.7.20 | aarch64 Linux (KMSDRM handhelds) | GPL-3.0 | published, actively updated |
-| Wicked / "Wicked Projects" | Repentance+ | Linux **and** Android | closed | unreleased; author describes it as a side project |
 
 `erofey88` is the one to look at first if you want to build something. Its
 repository is not just a port — it is a **structure** for porting: ~37 host
@@ -41,17 +40,9 @@ binary needs KMS/DRM, ALSA and glibc. Building it *for* Android from source is
 a different task from running the Linux binary there, and that distinction is
 the whole reason the one-day figure is plausible.
 
-## Why not just point at Wicked's port
-
-It is not published, it has no source, and its author said on 2026-12-02 that
-he is "just messing around for myself" («я так развлекаюсь»). That is not a
-criticism — it is a fact about what you can rely on. A user in the same channel
-also reported that mod support there is thin. **Nothing can be built on it, and
-nothing here was derived from it.**
-
 ---
 
-## What this tree still has that the others do not
+## What this tree still has that the other does not
 
 Not much, and it should be stated plainly rather than inflated:
 

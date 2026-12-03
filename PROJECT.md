@@ -6,10 +6,9 @@ be short, and because a short message cannot carry the caveats this project need
 **Read this before you build anything.**
 
 > **No longer maintained, as of 2026-12-03.** If you are deciding whether to build
-> this or something else, read [`ARCHIVE.md`](ARCHIVE.md) first — it lists two
-> other projects that cover the same ground, one of them on a newer game
-> version. This file describes what the port is; that one describes whether you
-> should still care.
+> this or something else, read [`ARCHIVE.md`](ARCHIVE.md) first — it names the
+> other project that covers the same ground, on a newer game version. This file
+> describes what the port is; that one describes whether you should still care.
 
 Three facts decide whether this is useful to you:
 
